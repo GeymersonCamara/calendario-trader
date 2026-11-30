@@ -15,7 +15,7 @@ import type { SaveImpact } from "@/components/save-preview";
 import { TodayModal } from "@/components/today-modal";
 import { Toast } from "@/components/toast";
 import { buildYearPoints, YearChart } from "@/components/year-chart";
-import { currentWeek, formatShortDate, MONTHS_PT, previousWeek, shiftMonth, shiftMonthKey } from "@/lib/dates";
+import { currentWeek, formatShortDate, MONTHS_PT, previousWeek, shiftMonth, shiftMonthKey, tradingWeeksInMonth } from "@/lib/dates";
 import { comparePhrase, recordingStreak } from "@/lib/insights";
 import { formatBRL, formatBRLFromCents, toCents } from "@/lib/money";
 import type { ActionResult, DashboardData, EntryDTO } from "@/lib/types";
@@ -24,7 +24,6 @@ export function Dashboard({
   email,
   initialBalance,
   weeklyGoal,
-  monthlyGoal,
   today,
   entries,
 }: DashboardData) {
@@ -35,19 +34,17 @@ export function Dashboard({
   const [skippedToday, setSkippedToday] = useState(false);
   const [editingDate, setEditingDate] = useState<string | null>(null);
   const [editingBalance, setEditingBalance] = useState(false);
-  const [editingGoal, setEditingGoal] = useState<"weekly" | "monthly" | null>(null);
+  const [editingGoal, setEditingGoal] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [entryOverride, setEntryOverride] = useState<{ source: EntryDTO[]; rows: EntryDTO[] } | null>(null);
   const [balanceOverride, setBalanceOverride] = useState<{ source: string | null; value: string | null } | null>(
     null,
   );
   const [weeklyOverride, setWeeklyOverride] = useState<{ source: string; value: string } | null>(null);
-  const [monthlyOverride, setMonthlyOverride] = useState<{ source: string; value: string } | null>(null);
 
   const rows = entryOverride?.source === entries ? entryOverride.rows : entries;
   const balance = balanceOverride?.source === initialBalance ? balanceOverride.value : initialBalance;
   const weekly = weeklyOverride?.source === weeklyGoal ? weeklyOverride.value : weeklyGoal;
-  const monthly = monthlyOverride?.source === monthlyGoal ? monthlyOverride.value : monthlyGoal;
 
   useEffect(() => {
     if (!toast) return;
@@ -94,7 +91,8 @@ export function Dashboard({
   const initialCents = balance === null ? null : toCents(balance);
   const currentCents = initialCents === null ? null : initialCents + allEntriesCents;
   const weeklyGoalCents = toCents(weekly);
-  const monthlyGoalCents = toCents(monthly);
+  const weeksInViewedMonth = tradingWeeksInMonth(cursor.year, cursor.month);
+  const monthlyGoalCents = weeklyGoalCents * weeksInViewedMonth;
   const needsBalance = balance === null;
   const needsToday = !needsBalance && !entryMap.has(today) && !skippedToday;
   const highlights = monthHighlights(viewedKey, entryMap);
@@ -161,18 +159,14 @@ export function Dashboard({
   }
 
   async function persistGoal(amount: string): Promise<ActionResult> {
-    if (!editingGoal) return { ok: false, message: "Escolha a meta." };
-    const kind = editingGoal;
-    const previous = kind === "weekly" ? weekly : monthly;
-    const source = kind === "weekly" ? weeklyGoal : monthlyGoal;
-    const apply = kind === "weekly" ? setWeeklyOverride : setMonthlyOverride;
-    apply({ source, value: amount });
-    const result = await saveGoal({ kind, amount });
+    const previous = weekly;
+    setWeeklyOverride({ source: weeklyGoal, value: amount });
+    const result = await saveGoal({ kind: "weekly", amount });
     if (!result.ok) {
-      apply({ source, value: previous });
+      setWeeklyOverride({ source: weeklyGoal, value: previous });
       return result;
     }
-    setToast(kind === "weekly" ? "Meta semanal atualizada." : "Meta mensal atualizada.");
+    setToast("Meta semanal atualizada.");
     router.refresh();
     return result;
   }
@@ -267,17 +261,16 @@ export function Dashboard({
             title="Meta semanal"
             goalCents={weeklyGoalCents}
             totalCents={weekCents}
-            caption={`${formatShortDate(week.start)} – ${formatShortDate(week.end)} · zera no próximo domingo`}
+            caption={`${formatShortDate(week.start)} – ${formatShortDate(week.end)} · recomeça na segunda`}
             comparison={comparePhrase(weekCents - priorWeekCents, "a semana passada", "Igual à semana passada")}
-            onEdit={() => setEditingGoal("weekly")}
+            onEdit={() => setEditingGoal(true)}
           />
           <GoalCard
             title="Meta mensal"
             goalCents={monthlyGoalCents}
             totalCents={viewed.totalCents}
-            caption={`${MONTHS_PT[cursor.month]} de ${cursor.year} · zera no dia 1`}
+            caption={`${MONTHS_PT[cursor.month]} de ${cursor.year} · ${weeksInViewedMonth} semanas úteis · zera no dia 1`}
             comparison={monthComparison}
-            onEdit={() => setEditingGoal("monthly")}
           />
         </div>
       </div>
@@ -307,12 +300,7 @@ export function Dashboard({
         />
       ) : null}
       {editingGoal ? (
-        <GoalModal
-          kind={editingGoal}
-          current={editingGoal === "weekly" ? weekly : monthly}
-          onClose={() => setEditingGoal(null)}
-          onPersist={persistGoal}
-        />
+        <GoalModal kind="weekly" current={weekly} onClose={() => setEditingGoal(false)} onPersist={persistGoal} />
       ) : null}
       <Toast message={toast} />
     </div>

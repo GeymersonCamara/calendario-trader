@@ -8,7 +8,7 @@ type GoalCardProps = {
   totalCents: number;
   caption: string;
   comparison: string;
-  onEdit: () => void;
+  onEdit?: () => void;
 };
 
 export function GoalCard({ title, goalCents, totalCents, caption, comparison, onEdit }: GoalCardProps) {
@@ -24,14 +24,16 @@ export function GoalCard({ title, goalCents, totalCents, caption, comparison, on
         <div>
           <div className="flex items-center gap-1">
             <p className="text-sm text-muted">{title}</p>
-            <button
-              type="button"
-              onClick={onEdit}
-              aria-label={`Editar ${title.toLowerCase()}`}
-              className="rounded-lg p-1.5 text-faint transition hover:bg-white/10 hover:text-ink"
-            >
-              <PencilIcon />
-            </button>
+            {onEdit ? (
+              <button
+                type="button"
+                onClick={onEdit}
+                aria-label={`Editar ${title.toLowerCase()}`}
+                className="rounded-lg p-1.5 text-faint transition hover:bg-white/10 hover:text-ink"
+              >
+                <PencilIcon />
+              </button>
+            ) : null}
           </div>
           <h2 className="mt-1 text-base font-medium text-ink">{formatBRLFromCents(goalCents)}</h2>
           <p className="mt-1 text-xs text-faint">{caption}</p>

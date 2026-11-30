@@ -67,16 +67,19 @@ export function shiftMonthKey(monthKey: string, delta: number): string {
 
 export function currentWeek(isoDate: string) {
   const [year, month, day] = isoDate.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  const start = new Date(date);
-  start.setUTCDate(date.getUTCDate() - date.getUTCDay());
-  const end = new Date(start);
-  end.setUTCDate(start.getUTCDate() + 6);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  const daysSinceMonday = weekday === 0 ? 6 : weekday - 1;
+  const start = shiftIsoDate(isoDate, -daysSinceMonday);
+  return { start, end: shiftIsoDate(start, 4) };
+}
 
-  return {
-    start: start.toISOString().slice(0, 10),
-    end: end.toISOString().slice(0, 10),
-  };
+export function tradingWeeksInMonth(year: number, monthIndex: number) {
+  const daysInMonth = new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
+  let count = 0;
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    if (new Date(Date.UTC(year, monthIndex, day)).getUTCDay() === 1) count += 1;
+  }
+  return count;
 }
 
 export function previousWeek(isoDate: string) {
