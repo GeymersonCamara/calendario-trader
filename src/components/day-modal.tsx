@@ -1,25 +1,27 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
-import { deleteEntry, saveEntry } from "@/app/actions/trading";
 import { Modal } from "@/components/modal";
 import { MoneyInput } from "@/components/money-input";
+import { SavePreview, type SaveImpact } from "@/components/save-preview";
 import { formatLongDate } from "@/lib/dates";
 import { formatPlain, parseMoneyInput } from "@/lib/money";
+import type { ActionResult } from "@/lib/types";
 
 type DayModalProps = {
   date: string;
   amount: string | null;
+  impact: SaveImpact;
   onClose: () => void;
+  onPersist: (amount: string) => Promise<ActionResult>;
+  onDelete: () => Promise<ActionResult>;
 };
 
-export function DayModal({ date, amount, onClose }: DayModalProps) {
+export function DayModal({ date, amount, impact, onClose, onPersist, onDelete }: DayModalProps) {
   const [text, setText] = useState(amount ? formatPlain(amount) : "");
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pending, startTransition] = useTransition();
-  const router = useRouter();
   const exists = amount !== null;
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -32,12 +34,11 @@ export function DayModal({ date, amount, onClose }: DayModalProps) {
 
     setError(null);
     startTransition(async () => {
-      const result = await saveEntry({ date, amount: parsed });
+      const result = await onPersist(parsed);
       if (!result.ok) {
         setError(result.message);
         return;
       }
-      router.refresh();
       onClose();
     });
   }
@@ -45,12 +46,11 @@ export function DayModal({ date, amount, onClose }: DayModalProps) {
   function remove() {
     setError(null);
     startTransition(async () => {
-      const result = await deleteEntry(date);
+      const result = await onDelete();
       if (!result.ok) {
         setError(result.message);
         return;
       }
-      router.refresh();
       onClose();
     });
   }
@@ -63,6 +63,7 @@ export function DayModal({ date, amount, onClose }: DayModalProps) {
     >
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         <MoneyInput value={text} onChange={setText} autoFocus />
+        <SavePreview draft={text} impact={impact} />
         {error ? (
           <p role="alert" className="rounded-xl border border-loss/40 bg-loss/10 px-3 py-2 text-sm text-loss">
             {error}

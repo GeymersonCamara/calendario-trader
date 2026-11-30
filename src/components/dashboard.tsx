@@ -1,68 +1,181 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { deleteEntry, saveEntry, saveGoal, saveInitialBalance } from "@/app/actions/trading";
 import { BalanceModal } from "@/components/balance-modal";
 import { CalendarGrid } from "@/components/calendar-grid";
 import { DayModal } from "@/components/day-modal";
+import { GoalCard } from "@/components/goal-card";
+import { GoalModal } from "@/components/goal-modal";
 import { Brand, PencilIcon } from "@/components/icons";
 import { LogoutButton } from "@/components/logout-button";
 import { MonthSummary } from "@/components/month-summary";
-import { WeekGoal } from "@/components/week-goal";
+import type { SaveImpact } from "@/components/save-preview";
 import { TodayModal } from "@/components/today-modal";
+import { Toast } from "@/components/toast";
 import { buildYearPoints, YearChart } from "@/components/year-chart";
-import { currentWeek, MONTHS_PT, shiftMonth } from "@/lib/dates";
+import { currentWeek, formatShortDate, MONTHS_PT, previousWeek, shiftMonth, shiftMonthKey } from "@/lib/dates";
+import { comparePhrase, recordingStreak } from "@/lib/insights";
 import { formatBRL, formatBRLFromCents, toCents } from "@/lib/money";
-import type { DashboardData } from "@/lib/types";
+import type { ActionResult, DashboardData, EntryDTO } from "@/lib/types";
 
-export function Dashboard({ email, initialBalance, today, entries }: DashboardData) {
+export function Dashboard({
+  email,
+  initialBalance,
+  weeklyGoal,
+  monthlyGoal,
+  today,
+  entries,
+}: DashboardData) {
+  const router = useRouter();
   const [year, month] = today.split("-").map(Number);
   const [cursor, setCursor] = useState({ year, month: month - 1 });
   const [chartYear, setChartYear] = useState(year);
   const [skippedToday, setSkippedToday] = useState(false);
   const [editingDate, setEditingDate] = useState<string | null>(null);
   const [editingBalance, setEditingBalance] = useState(false);
+  const [editingGoal, setEditingGoal] = useState<"weekly" | "monthly" | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [entryOverride, setEntryOverride] = useState<{ source: EntryDTO[]; rows: EntryDTO[] } | null>(null);
+  const [balanceOverride, setBalanceOverride] = useState<{ source: string | null; value: string | null } | null>(
+    null,
+  );
+  const [weeklyOverride, setWeeklyOverride] = useState<{ source: string; value: string } | null>(null);
+  const [monthlyOverride, setMonthlyOverride] = useState<{ source: string; value: string } | null>(null);
+
+  const rows = entryOverride?.source === entries ? entryOverride.rows : entries;
+  const balance = balanceOverride?.source === initialBalance ? balanceOverride.value : initialBalance;
+  const weekly = weeklyOverride?.source === weeklyGoal ? weeklyOverride.value : weeklyGoal;
+  const monthly = monthlyOverride?.source === monthlyGoal ? monthlyOverride.value : monthlyGoal;
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 3600);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   const entryMap = useMemo(() => {
     const map = new Map<string, string>();
-    for (const entry of entries) map.set(entry.date, entry.amount);
+    for (const entry of rows) map.set(entry.date, entry.amount);
     return map;
-  }, [entries]);
+  }, [rows]);
 
   const monthTotals = useMemo(() => {
     const totals = new Map<string, number>();
-    for (const entry of entries) {
+    for (const entry of rows) {
       const key = entry.date.slice(0, 7);
       totals.set(key, (totals.get(key) ?? 0) + toCents(entry.amount));
     }
     return totals;
-  }, [entries]);
+  }, [rows]);
 
   const allEntriesCents = useMemo(
-    () => entries.reduce((sum, entry) => sum + toCents(entry.amount), 0),
-    [entries],
+    () => rows.reduce((sum, entry) => sum + toCents(entry.amount), 0),
+    [rows],
   );
 
   const currentMonthKey = today.slice(0, 7);
   const viewedKey = `${cursor.year}-${String(cursor.month + 1).padStart(2, "0")}`;
   const viewed = summarizeMonth(viewedKey, entryMap);
+  const previousKey = shiftMonthKey(viewedKey, -1);
+  const previousMonthName = MONTHS_PT[Number(previousKey.slice(5, 7)) - 1].toLocaleLowerCase("pt-BR");
+  const monthComparison = comparePhrase(
+    viewed.totalCents - (monthTotals.get(previousKey) ?? 0),
+    previousMonthName,
+  );
   const week = useMemo(() => currentWeek(today), [today]);
-  const weekCents = useMemo(() => {
-    let total = 0;
-    for (const entry of entries) {
-      if (entry.date >= week.start && entry.date <= week.end) total += toCents(entry.amount);
-    }
-    return total;
-  }, [entries, week]);
-  const initialCents = initialBalance === null ? null : toCents(initialBalance);
+  const priorWeek = useMemo(() => previousWeek(today), [today]);
+  const weekCents = useMemo(() => sumBetween(rows, week.start, week.end), [rows, week]);
+  const priorWeekCents = useMemo(
+    () => sumBetween(rows, priorWeek.start, priorWeek.end),
+    [rows, priorWeek],
+  );
+  const initialCents = balance === null ? null : toCents(balance);
   const currentCents = initialCents === null ? null : initialCents + allEntriesCents;
-  const needsBalance = initialBalance === null;
+  const weeklyGoalCents = toCents(weekly);
+  const monthlyGoalCents = toCents(monthly);
+  const needsBalance = balance === null;
   const needsToday = !needsBalance && !entryMap.has(today) && !skippedToday;
+  const highlights = monthHighlights(viewedKey, entryMap);
+  const streak = recordingStreak(entryMap.keys(), today);
+  const isCurrentMonth = viewedKey === currentMonthKey;
 
   const years = useMemo(() => {
     const set = new Set<number>([chartYear, year]);
-    for (const entry of entries) set.add(Number(entry.date.slice(0, 4)));
+    for (const entry of rows) set.add(Number(entry.date.slice(0, 4)));
     return [...set].sort((left, right) => left - right);
-  }, [chartYear, entries, year]);
+  }, [chartYear, rows, year]);
+
+  function impactFor(date: string): SaveImpact {
+    const existingCents = entryMap.has(date) ? toCents(entryMap.get(date) ?? "0.00") : 0;
+    const inCurrentWeek = date >= week.start && date <= week.end;
+    return {
+      inCurrentWeek,
+      weekWithoutCents: weekCents - (inCurrentWeek ? existingCents : 0),
+      weeklyGoalCents,
+      balanceWithoutCents: currentCents === null ? null : currentCents - existingCents,
+    };
+  }
+
+  async function persistEntry(date: string, amount: string): Promise<ActionResult> {
+    const previous = rows;
+    setEntryOverride({ source: entries, rows: upsertEntry(previous, date, amount) });
+    const result = await saveEntry({ date, amount });
+    if (!result.ok) {
+      setEntryOverride({ source: entries, rows: previous });
+      return result;
+    }
+    setToast(`Dia salvo: ${formatBRL(amount)}`);
+    router.refresh();
+    return result;
+  }
+
+  async function persistDelete(date: string): Promise<ActionResult> {
+    const previous = rows;
+    setEntryOverride({
+      source: entries,
+      rows: previous.filter((entry) => entry.date !== date),
+    });
+    const result = await deleteEntry(date);
+    if (!result.ok) {
+      setEntryOverride({ source: entries, rows: previous });
+      return result;
+    }
+    setToast("Lançamento removido.");
+    router.refresh();
+    return result;
+  }
+
+  async function persistBalance(amount: string): Promise<ActionResult> {
+    const previous = balance;
+    setBalanceOverride({ source: initialBalance, value: amount });
+    const result = await saveInitialBalance(amount);
+    if (!result.ok) {
+      setBalanceOverride({ source: initialBalance, value: previous });
+      return result;
+    }
+    setToast("Banca salva.");
+    router.refresh();
+    return result;
+  }
+
+  async function persistGoal(amount: string): Promise<ActionResult> {
+    if (!editingGoal) return { ok: false, message: "Escolha a meta." };
+    const kind = editingGoal;
+    const previous = kind === "weekly" ? weekly : monthly;
+    const source = kind === "weekly" ? weeklyGoal : monthlyGoal;
+    const apply = kind === "weekly" ? setWeeklyOverride : setMonthlyOverride;
+    apply({ source, value: amount });
+    const result = await saveGoal({ kind, amount });
+    if (!result.ok) {
+      apply({ source, value: previous });
+      return result;
+    }
+    setToast(kind === "weekly" ? "Meta semanal atualizada." : "Meta mensal atualizada.");
+    router.refresh();
+    return result;
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-3 py-5 sm:px-6 sm:py-8">
@@ -79,7 +192,7 @@ export function Dashboard({ email, initialBalance, today, entries }: DashboardDa
           <article className="rounded-2xl border border-line bg-card p-4">
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs tracking-wide text-muted uppercase">Saldo inicial</p>
-              {initialBalance !== null ? (
+              {balance !== null ? (
                 <button
                   type="button"
                   onClick={() => setEditingBalance(true)}
@@ -91,7 +204,7 @@ export function Dashboard({ email, initialBalance, today, entries }: DashboardDa
               ) : null}
             </div>
             <p className="mt-2 text-xl font-semibold tabular-nums text-ink">
-              {initialBalance === null ? "Não informado" : formatBRL(initialBalance)}
+              {balance === null ? "Não informado" : formatBRL(balance)}
             </p>
           </article>
           <article className="rounded-2xl border border-line bg-card p-4">
@@ -102,15 +215,21 @@ export function Dashboard({ email, initialBalance, today, entries }: DashboardDa
             <p className="mt-1 text-xs text-faint">Banca inicial + todos os lançamentos</p>
           </article>
           <article className="rounded-2xl border border-line bg-card p-4">
-            <p className="text-xs tracking-wide text-muted uppercase">
-              Resultado de {MONTHS_PT[month - 1]}
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs tracking-wide text-muted uppercase">
+                Resultado de {MONTHS_PT[cursor.month]}
+                {cursor.year === year ? "" : ` de ${cursor.year}`}
+              </p>
+              {isCurrentMonth ? (
+                <span className="rounded-full border border-gold/40 px-2 py-0.5 text-[10px] tracking-wide text-gold uppercase">
+                  Mês atual
+                </span>
+              ) : null}
+            </div>
+            <p className={`mt-2 text-xl font-semibold tabular-nums ${toneClass(viewed.totalCents)}`}>
+              {formatBRLFromCents(viewed.totalCents)}
             </p>
-            <p
-              className={`mt-2 text-xl font-semibold tabular-nums ${toneClass(monthTotals.get(currentMonthKey) ?? 0)}`}
-            >
-              {formatBRLFromCents(monthTotals.get(currentMonthKey) ?? 0)}
-            </p>
-            <p className="mt-1 text-xs text-faint">Mês atual, no fuso de São Paulo</p>
+            <p className="mt-1 text-xs text-faint">{monthComparison}</p>
           </article>
         </div>
       </header>
@@ -132,6 +251,9 @@ export function Dashboard({ email, initialBalance, today, entries }: DashboardDa
             positiveDays={viewed.positiveDays}
             negativeDays={viewed.negativeDays}
             zeroDays={viewed.zeroDays}
+            streak={streak}
+            bestDay={highlights.bestDay}
+            average={highlights.average}
           />
         </div>
         <div className="space-y-4">
@@ -141,30 +263,74 @@ export function Dashboard({ email, initialBalance, today, entries }: DashboardDa
             points={buildYearPoints(chartYear, monthTotals)}
             onYearChange={setChartYear}
           />
-          <WeekGoal weekStart={week.start} weekEnd={week.end} totalCents={weekCents} />
+          <GoalCard
+            title="Meta semanal"
+            goalCents={weeklyGoalCents}
+            totalCents={weekCents}
+            caption={`${formatShortDate(week.start)} – ${formatShortDate(week.end)} · zera no próximo domingo`}
+            comparison={comparePhrase(weekCents - priorWeekCents, "a semana passada", "Igual à semana passada")}
+            onEdit={() => setEditingGoal("weekly")}
+          />
+          <GoalCard
+            title="Meta mensal"
+            goalCents={monthlyGoalCents}
+            totalCents={viewed.totalCents}
+            caption={`${MONTHS_PT[cursor.month]} de ${cursor.year} · zera no dia 1`}
+            comparison={monthComparison}
+            onEdit={() => setEditingGoal("monthly")}
+          />
         </div>
       </div>
 
       <p className="mt-6 text-center text-xs text-faint sm:hidden">{email}</p>
 
-      {needsBalance ? <BalanceModal mode="create" initialBalance={null} /> : null}
-      {needsToday ? <TodayModal today={today} onSkip={() => setSkippedToday(true)} /> : null}
-      {editingBalance && initialBalance !== null ? (
+      {needsBalance ? <BalanceModal mode="create" initialBalance={null} onPersist={persistBalance} /> : null}
+      {needsToday ? (
+        <TodayModal today={today} impact={impactFor(today)} onSkip={() => setSkippedToday(true)} onPersist={(amount) => persistEntry(today, amount)} />
+      ) : null}
+      {editingBalance && balance !== null ? (
         <BalanceModal
           mode="edit"
-          initialBalance={initialBalance}
+          initialBalance={balance}
           onClose={() => setEditingBalance(false)}
+          onPersist={persistBalance}
         />
       ) : null}
       {editingDate && !needsBalance && !needsToday ? (
         <DayModal
           date={editingDate}
           amount={entryMap.get(editingDate) ?? null}
+          impact={impactFor(editingDate)}
           onClose={() => setEditingDate(null)}
+          onPersist={(amount) => persistEntry(editingDate, amount)}
+          onDelete={() => persistDelete(editingDate)}
         />
       ) : null}
+      {editingGoal ? (
+        <GoalModal
+          kind={editingGoal}
+          current={editingGoal === "weekly" ? weekly : monthly}
+          onClose={() => setEditingGoal(null)}
+          onPersist={persistGoal}
+        />
+      ) : null}
+      <Toast message={toast} />
     </div>
   );
+}
+
+function upsertEntry(list: EntryDTO[], date: string, amount: string): EntryDTO[] {
+  const next = list.filter((entry) => entry.date !== date);
+  next.push({ date, amount });
+  next.sort((left, right) => left.date.localeCompare(right.date));
+  return next;
+}
+
+function sumBetween(list: EntryDTO[], start: string, end: string) {
+  return list.reduce((sum, entry) => {
+    if (entry.date < start || entry.date > end) return sum;
+    return sum + toCents(entry.amount);
+  }, 0);
 }
 
 function summarizeMonth(monthKey: string, entryMap: Map<string, string>) {
@@ -183,6 +349,25 @@ function summarizeMonth(monthKey: string, entryMap: Map<string, string>) {
   }
 
   return { totalCents, positiveDays, negativeDays, zeroDays };
+}
+
+function monthHighlights(monthKey: string, entryMap: Map<string, string>) {
+  let count = 0;
+  let total = 0;
+  let best: { cents: number; date: string } | null = null;
+
+  for (const [date, amount] of entryMap) {
+    if (!date.startsWith(monthKey)) continue;
+    const cents = toCents(amount);
+    count += 1;
+    total += cents;
+    if (!best || cents > best.cents) best = { cents, date };
+  }
+
+  return {
+    bestDay: best ? `${formatBRLFromCents(best.cents)} · ${formatShortDate(best.date)}` : null,
+    average: count > 0 ? formatBRLFromCents(Math.round(total / count)) : null,
+  };
 }
 
 function toneClass(cents: number) {

@@ -3,6 +3,8 @@ CREATE TABLE IF NOT EXISTS users (
   email text NOT NULL,
   password_hash text NOT NULL,
   initial_balance numeric(14, 2),
+  weekly_goal numeric(14, 2) NOT NULL DEFAULT 650.00,
+  monthly_goal numeric(14, 2) NOT NULL DEFAULT 2600.00,
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT users_email_unique UNIQUE (email)
 );
@@ -16,3 +18,6 @@ CREATE TABLE IF NOT EXISTS entries (
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT entries_user_date_unique UNIQUE (user_id, date)
 );
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS weekly_goal numeric(14, 2) NOT NULL DEFAULT 650.00;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS monthly_goal numeric(14, 2) NOT NULL DEFAULT 2600.00;

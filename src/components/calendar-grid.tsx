@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { ChevronIcon, PencilIcon } from "@/components/icons";
 import { buildMonthGrid, MONTHS_PT, WEEKDAYS_PT } from "@/lib/dates";
 import { formatBRL, formatBRLCompact, toCents } from "@/lib/money";
@@ -24,9 +25,26 @@ export function CalendarGrid({
   onEdit,
 }: CalendarGridProps) {
   const cells = buildMonthGrid(year, month);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   return (
-    <section className="rounded-2xl border border-line bg-card p-3 sm:p-5">
+    <section
+      className="rounded-2xl border border-line bg-card p-3 sm:p-5"
+      onTouchStart={(event) => {
+        const touch = event.changedTouches[0];
+        touchStart.current = { x: touch.clientX, y: touch.clientY };
+      }}
+      onTouchEnd={(event) => {
+        const start = touchStart.current;
+        touchStart.current = null;
+        if (!start) return;
+        const touch = event.changedTouches[0];
+        const dx = touch.clientX - start.x;
+        const dy = touch.clientY - start.y;
+        if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+        onShift(dx < 0 ? 1 : -1);
+      }}
+    >
       <div className="mb-4 flex items-center justify-between gap-2">
         <button
           type="button"
@@ -83,27 +101,35 @@ export function CalendarGrid({
           return (
             <article
               key={cell.date}
-              aria-label={accessible}
-              className={`day-cell day-${tone} relative flex min-h-[4.6rem] flex-col rounded-lg border p-1 sm:min-h-[5.6rem] sm:p-2 ${
+              className={`day-cell day-${tone} relative flex min-h-[4.6rem] cursor-pointer flex-col rounded-lg border p-1 sm:min-h-[5.6rem] sm:p-2 ${
                 isToday ? "day-today" : ""
               }`}
             >
-              <div className="flex items-start justify-between gap-0.5">
+              <button
+                type="button"
+                onClick={() => onEdit(cell.date)}
+                aria-label={accessible}
+                className="absolute inset-0 rounded-lg"
+              />
+              <div className="pointer-events-none relative z-10 flex items-start justify-between gap-0.5">
                 <span className={`text-[11px] font-medium sm:text-xs ${isToday ? "text-gold" : "text-muted"}`}>
                   {cell.day}
                 </span>
                 <button
                   type="button"
-                  onClick={() => onEdit(cell.date)}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onEdit(cell.date);
+                  }}
                   aria-label={`Editar ${cell.day} de ${MONTHS_PT[month]} de ${year}`}
-                  className="rounded-md p-1 text-faint transition hover:bg-white/10 hover:text-ink"
+                  className="pointer-events-auto rounded-md p-1 text-faint transition hover:bg-white/10 hover:text-ink"
                 >
                   <PencilIcon />
                 </button>
               </div>
               {amount !== null ? (
                 <p
-                  className={`mt-auto text-[10px] leading-tight font-semibold tabular-nums sm:text-xs ${
+                  className={`pointer-events-none relative z-10 mt-auto text-[10px] leading-tight font-semibold tabular-nums sm:text-xs ${
                     cents !== null && cents > 0
                       ? "text-gain"
                       : cents !== null && cents < 0
@@ -116,7 +142,7 @@ export function CalendarGrid({
                   <span className="hidden sm:inline">{formatBRL(amount)}</span>
                 </p>
               ) : (
-                <p className="mt-auto text-[10px] text-faint">—</p>
+                <p className="pointer-events-none relative z-10 mt-auto text-[10px] text-faint">—</p>
               )}
             </article>
           );

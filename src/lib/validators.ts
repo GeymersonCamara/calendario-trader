@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isValidIsoDate } from "@/lib/dates";
-import { parseMoneyInput } from "@/lib/money";
+import { parseMoneyInput, toCents } from "@/lib/money";
 
 const emailField = z
   .string()
@@ -49,4 +49,14 @@ export const dateSchema = z
 export const entrySchema = z.object({
   date: dateSchema,
   amount: amountSchema,
+});
+
+export const goalAmountSchema = amountSchema.refine(
+  (value) => toCents(value) > 0,
+  "A meta precisa ser maior que zero.",
+);
+
+export const goalSchema = z.object({
+  kind: z.enum(["weekly", "monthly"]),
+  amount: goalAmountSchema,
 });

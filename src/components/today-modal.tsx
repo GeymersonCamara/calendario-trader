@@ -1,33 +1,33 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
-import { saveEntry } from "@/app/actions/trading";
 import { Modal } from "@/components/modal";
 import { MoneyInput } from "@/components/money-input";
+import { SavePreview, type SaveImpact } from "@/components/save-preview";
 import { formatLongDate } from "@/lib/dates";
 import { parseMoneyInput } from "@/lib/money";
+import type { ActionResult } from "@/lib/types";
 
 type TodayModalProps = {
   today: string;
+  impact: SaveImpact;
   onSkip: () => void;
+  onPersist: (amount: string) => Promise<ActionResult>;
 };
 
-export function TodayModal({ today, onSkip }: TodayModalProps) {
+export function TodayModal({ today, impact, onSkip, onPersist }: TodayModalProps) {
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const router = useRouter();
 
   function save(amount: string) {
     setError(null);
     startTransition(async () => {
-      const result = await saveEntry({ date: today, amount });
+      const result = await onPersist(amount);
       if (!result.ok) {
         setError(result.message);
         return;
       }
-      router.refresh();
     });
   }
 
@@ -50,6 +50,7 @@ export function TodayModal({ today, onSkip }: TodayModalProps) {
     >
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         <MoneyInput value={text} onChange={setText} autoFocus />
+        <SavePreview draft={text} impact={impact} />
         {error ? (
           <p role="alert" className="rounded-xl border border-loss/40 bg-loss/10 px-3 py-2 text-sm text-loss">
             {error}

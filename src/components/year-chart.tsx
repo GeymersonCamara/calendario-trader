@@ -11,14 +11,17 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { MONTHS_PT, MONTHS_SHORT } from "@/lib/dates";
-import { formatBRL, formatBRLFromCents } from "@/lib/money";
+import { MONTHS_PT, MONTHS_SHORT, shiftMonthKey } from "@/lib/dates";
+import { comparePhrase } from "@/lib/insights";
+import { formatBRLFromCents } from "@/lib/money";
 
 type MonthPoint = {
   short: string;
   label: string;
   total: number;
   cents: number;
+  previousCents: number;
+  previousLabel: string;
 };
 
 type YearChartProps = {
@@ -74,23 +77,7 @@ export function YearChart({ year, years, points, onYearChange }: YearChartProps)
               }
             />
             <ReferenceLine y={0} stroke="#8b93a7" strokeDasharray="4 4" />
-            <Tooltip
-              cursor={{ fill: "rgba(255,255,255,0.04)" }}
-              contentStyle={{
-                background: "#1a1d23",
-                border: "1px solid #262a33",
-                borderRadius: 12,
-                color: "#e8eaed",
-              }}
-              formatter={(value) => {
-                const numeric = typeof value === "number" ? value : Number(value ?? 0);
-                return [formatBRL(numeric), "Resultado"];
-              }}
-              labelFormatter={(_label, payload) => {
-                const point = payload?.[0]?.payload as MonthPoint | undefined;
-                return point?.label ?? "";
-              }}
-            />
+            <Tooltip cursor={{ fill: "rgba(255,255,255,0.04)" }} content={<MonthTooltip />} />
             <Bar dataKey="total" radius={[6, 6, 6, 6]} maxBarSize={36}>
               {points.map((point) => (
                 <Cell
@@ -118,15 +105,43 @@ export function YearChart({ year, years, points, onYearChange }: YearChartProps)
   );
 }
 
+function MonthTooltip({
+  active,
+  payload,
+}: {
+  active?: boolean;
+  payload?: Array<{ payload?: MonthPoint }>;
+}) {
+  const point = payload?.[0]?.payload;
+  if (!active || !point) return null;
+  const tone = point.cents > 0 ? "text-gain" : point.cents < 0 ? "text-loss" : "text-ink";
+
+  return (
+    <div className="rounded-xl border border-line bg-card px-3 py-2 text-sm shadow-lg">
+      <p className="text-ink">{point.label}</p>
+      <p className={`font-medium tabular-nums ${tone}`}>{formatBRLFromCents(point.cents)}</p>
+      <p className="mt-1 text-xs text-muted">
+        {comparePhrase(point.cents - point.previousCents, point.previousLabel)}
+      </p>
+    </div>
+  );
+}
+
 export function buildYearPoints(year: number, totals: Map<string, number>): MonthPoint[] {
   return MONTHS_PT.map((label, index) => {
     const key = `${year}-${String(index + 1).padStart(2, "0")}`;
+    const previousKey = shiftMonthKey(key, -1);
+    const [previousYear, previousMonth] = previousKey.split("-").map(Number);
+    const previousName = MONTHS_PT[previousMonth - 1].toLocaleLowerCase("pt-BR");
     const cents = totals.get(key) ?? 0;
     return {
       short: MONTHS_SHORT[index],
       label,
       cents,
       total: cents / 100,
+      previousCents: totals.get(previousKey) ?? 0,
+      previousLabel:
+        previousYear === year ? previousName : `${previousName} de ${previousYear}`,
     };
   });
 }

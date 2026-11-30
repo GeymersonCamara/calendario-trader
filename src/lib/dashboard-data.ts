@@ -21,6 +21,8 @@ export async function loadDashboard(): Promise<DashboardLoad> {
       .select({
         email: users.email,
         initialBalance: users.initialBalance,
+        weeklyGoal: users.weeklyGoal,
+        monthlyGoal: users.monthlyGoal,
       })
       .from(users)
       .where(eq(users.id, session.userId))
@@ -39,6 +41,8 @@ export async function loadDashboard(): Promise<DashboardLoad> {
       data: {
         email: user.email,
         initialBalance: user.initialBalance,
+        weeklyGoal: user.weeklyGoal ?? "650.00",
+        monthlyGoal: user.monthlyGoal ?? "2600.00",
         today: todayInSaoPaulo(),
         entries: rows,
       },

@@ -32,6 +32,7 @@ body {
 }
 
 .day-cell {
+  cursor: pointer;
   transition:
     box-shadow 200ms ease,
     transform 200ms ease,

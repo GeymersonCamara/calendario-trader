@@ -6,6 +6,9 @@ type MonthSummaryProps = {
   positiveDays: number;
   negativeDays: number;
   zeroDays: number;
+  streak: number;
+  bestDay: string | null;
+  average: string | null;
 };
 
 export function MonthSummary({
@@ -14,6 +17,9 @@ export function MonthSummary({
   positiveDays,
   negativeDays,
   zeroDays,
+  streak,
+  bestDay,
+  average,
 }: MonthSummaryProps) {
   const tone = totalCents > 0 ? "text-gain" : totalCents < 0 ? "text-loss" : "text-ink";
 
@@ -30,6 +36,22 @@ export function MonthSummary({
         <span className="text-loss">{negativeDays} negativo{negativeDays === 1 ? "" : "s"}</span>
         {zeroDays > 0 ? ` · ${zeroDays} zerado${zeroDays === 1 ? "" : "s"}` : ""}
       </p>
+      <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-4">
+        <div>
+          <dt className="text-[11px] tracking-wide text-faint uppercase">Sequência</dt>
+          <dd className="mt-1 text-sm font-medium text-ink">
+            {streak} dia{streak === 1 ? "" : "s"}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[11px] tracking-wide text-faint uppercase">Melhor dia</dt>
+          <dd className="mt-1 text-sm font-medium text-gain">{bestDay ?? "—"}</dd>
+        </div>
+        <div>
+          <dt className="text-[11px] tracking-wide text-faint uppercase">Média</dt>
+          <dd className="mt-1 text-sm font-medium text-ink">{average ?? "—"}</dd>
+        </div>
+      </dl>
     </section>
   );
 }

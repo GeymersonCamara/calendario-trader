@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { buildMonthGrid, currentWeek, todayInSaoPaulo } from "../src/lib/dates";
+import { buildMonthGrid, currentWeek, previousWeek, shiftIsoDate, shiftMonthKey, todayInSaoPaulo } from "../src/lib/dates";
+import { comparePhrase, goalPercent, recordingStreak } from "../src/lib/insights";
 import { formatBRL, formatBRLCompact, parseMoneyInput, sanitizeMoneyTyping, toCents } from "../src/lib/money";
-import { amountSchema, credentialsSchema, dateSchema } from "../src/lib/validators";
+import { amountSchema, credentialsSchema, dateSchema, goalSchema } from "../src/lib/validators";
 
 assert.equal(parseMoneyInput("150,00"), "150.00");
 assert.equal(parseMoneyInput("-80,00"), "-80.00");
@@ -46,5 +47,17 @@ assert.deepEqual(currentWeek("2026-11-30"), { start: "2026-11-29", end: "2026-12
 assert.deepEqual(currentWeek("2026-11-29"), { start: "2026-11-29", end: "2026-12-05" });
 assert.deepEqual(currentWeek("2026-12-05"), { start: "2026-11-29", end: "2026-12-05" });
 assert.deepEqual(currentWeek("2026-12-06"), { start: "2026-12-06", end: "2026-12-12" });
+assert.equal(shiftIsoDate("2026-11-30", 1), "2026-12-01");
+assert.equal(shiftMonthKey("2026-01", -1), "2025-12");
+assert.deepEqual(previousWeek("2026-11-30"), { start: "2026-11-22", end: "2026-11-28" });
+assert.equal(recordingStreak(["2026-11-28", "2026-11-29", "2026-11-30"], "2026-11-30"), 3);
+assert.equal(recordingStreak(["2026-11-28", "2026-11-29"], "2026-11-30"), 2);
+assert.equal(recordingStreak(["2026-11-20"], "2026-11-30"), 0);
+assert.match(comparePhrase(12000, "outubro"), /a mais que outubro/);
+assert.equal(comparePhrase(0, "a semana passada", "Igual à semana passada"), "Igual à semana passada");
+assert.equal(goalPercent(45700, 65000), "70,3%");
+const goal = goalSchema.safeParse({ kind: "weekly", amount: "650,00" });
+assert.equal(goal.success, true);
+assert.equal(goalSchema.safeParse({ kind: "monthly", amount: "0,00" }).success, false);
 
 console.log("money e datas ok");

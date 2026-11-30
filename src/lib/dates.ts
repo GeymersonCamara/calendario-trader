@@ -52,6 +52,19 @@ export function formatLongDate(isoDate: string): string {
   }).format(date);
 }
 
+export function shiftIsoDate(isoDate: string, days: number): string {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+export function shiftMonthKey(monthKey: string, delta: number): string {
+  const [year, month] = monthKey.split("-").map(Number);
+  const shifted = shiftMonth(year, month - 1, delta);
+  return `${shifted.year}-${String(shifted.month + 1).padStart(2, "0")}`;
+}
+
 export function currentWeek(isoDate: string) {
   const [year, month, day] = isoDate.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
@@ -64,6 +77,10 @@ export function currentWeek(isoDate: string) {
     start: start.toISOString().slice(0, 10),
     end: end.toISOString().slice(0, 10),
   };
+}
+
+export function previousWeek(isoDate: string) {
+  return currentWeek(shiftIsoDate(currentWeek(isoDate).start, -1));
 }
 
 export function formatShortDate(isoDate: string): string {

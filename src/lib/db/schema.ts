@@ -13,6 +13,8 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
   initialBalance: numeric("initial_balance", { precision: 14, scale: 2 }),
+  weeklyGoal: numeric("weekly_goal", { precision: 14, scale: 2 }).notNull().default("650.00"),
+  monthlyGoal: numeric("monthly_goal", { precision: 14, scale: 2 }).notNull().default("2600.00"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 

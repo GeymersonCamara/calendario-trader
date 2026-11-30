@@ -1,23 +1,22 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
-import { saveInitialBalance } from "@/app/actions/trading";
 import { Modal } from "@/components/modal";
 import { MoneyInput } from "@/components/money-input";
 import { formatPlain, parseMoneyInput } from "@/lib/money";
+import type { ActionResult } from "@/lib/types";
 
 type BalanceModalProps = {
   mode: "create" | "edit";
   initialBalance: string | null;
   onClose?: () => void;
+  onPersist: (amount: string) => Promise<ActionResult>;
 };
 
-export function BalanceModal({ mode, initialBalance, onClose }: BalanceModalProps) {
+export function BalanceModal({ mode, initialBalance, onClose, onPersist }: BalanceModalProps) {
   const [text, setText] = useState(initialBalance ? formatPlain(initialBalance) : "");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const router = useRouter();
   const creating = mode === "create";
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -30,12 +29,11 @@ export function BalanceModal({ mode, initialBalance, onClose }: BalanceModalProp
 
     setError(null);
     startTransition(async () => {
-      const result = await saveInitialBalance(amount);
+      const result = await onPersist(amount);
       if (!result.ok) {
         setError(result.message);
         return;
       }
-      router.refresh();
       onClose?.();
     });
   }

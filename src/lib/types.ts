@@ -8,6 +8,8 @@ export type EntryDTO = {
 export type DashboardData = {
   email: string;
   initialBalance: string | null;
+  weeklyGoal: string;
+  monthlyGoal: string;
   today: string;
   entries: EntryDTO[];
 };
