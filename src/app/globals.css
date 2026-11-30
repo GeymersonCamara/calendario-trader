@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --color-canvas: #0f1115;
+  --color-canvas-2: #15181d;
+  --color-card: #1a1d23;
+  --color-line: #262a33;
+  --color-ink: #e8eaed;
+  --color-muted: #9aa3b2;
+  --color-faint: #6d7585;
+  --color-gain: #22c55e;
+  --color-loss: #ef4444;
+  --color-gold: #e0b15a;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background:
+    radial-gradient(1000px 420px at 50% -12%, rgba(224, 177, 90, 0.08), transparent 55%),
+    #0f1115;
+  color: #e8eaed;
+}
+
+::selection {
+  background: rgba(224, 177, 90, 0.35);
+  color: #fff;
+}
+
+.day-cell {
+  transition:
+    box-shadow 200ms ease,
+    transform 200ms ease,
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+
+.day-empty {
+  background: rgba(21, 24, 29, 0.7);
+  border-color: #262a33;
+}
+
+.day-empty:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.day-zero {
+  background: #1a1d23;
+  border-color: #3a4150;
+}
+
+.day-gain {
+  background: rgba(34, 197, 94, 0.1);
+  border-color: #22c55e;
+  box-shadow: 0 0 12px rgba(34, 197, 94, 0.45);
+}
+
+.day-gain:hover {
+  box-shadow: 0 0 18px rgba(34, 197, 94, 0.62);
+  transform: translateY(-1px);
+}
+
+.day-loss {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: #ef4444;
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.32);
+}
+
+.day-loss:hover {
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.48);
+  transform: translateY(-1px);
+}
+
+.day-today {
+  outline: 1px solid rgba(224, 177, 90, 0.85);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day-cell,
+  .day-cell:hover {
+    transition: none;
+    transform: none;
+  }
+}
