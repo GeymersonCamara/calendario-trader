@@ -68,6 +68,14 @@ export function formatBRLFromCents(cents: number): string {
   return formatBRL(cents / 100);
 }
 
+export function fromCents(cents: number): string {
+  const negative = cents < 0;
+  const abs = Math.abs(Math.round(cents));
+  const ints = Math.floor(abs / 100);
+  const fraction = String(abs % 100).padStart(2, "0");
+  return `${negative ? "-" : ""}${ints}.${fraction}`;
+}
+
 export function formatBRLCompact(amount: string | number): string {
   const value = typeof amount === "number" ? amount : Number(amount);
   const abs = Math.abs(value);

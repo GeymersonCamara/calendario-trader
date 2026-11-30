@@ -86,7 +86,7 @@ $env:SEED_DEMO="1"; npm run db:seed
 - O cabeçalho mostra a banca inicial, o saldo atual (inicial + todos os lançamentos) e o resultado do mês que está aberto, com a diferença para o mês anterior.
 - Abaixo do calendário ficam o total do mês, a sequência de dias preenchidos, o melhor dia e a média.
 - O gráfico de colunas soma cada mês do ano escolhido. Ao passar o mouse, aparece a diferença para o mês anterior.
-- A meta semanal começa em R$ 650,00 e considera só dias úteis, de segunda a sexta, mesmo quando a semana atravessa dois meses. Ela recomeça na segunda. A meta mensal é a semanal vezes as semanas que começam naquele mês, e o resultado do mês zera no dia 1.
+- A meta semanal começa em R$ 650,00 e considera só dias úteis, de segunda a sexta, mesmo quando a semana atravessa dois meses. Ela recomeça na segunda. A meta mensal é a semanal vezes as semanas que começam naquele mês, e os dois lápis editam esses valores. Ao salvar a mensal, a semanal é ajustada para o mês aberto bater com o valor digitado. O resultado do mês zera no dia 1.
 - Ao digitar um resultado, o modal mostra como ficariam a meta da semana e o saldo. Depois de salvar, o calendário atualiza na hora.
 
 ## Scripts

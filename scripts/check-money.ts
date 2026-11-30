@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { buildMonthGrid, currentWeek, previousWeek, shiftIsoDate, shiftMonthKey, todayInSaoPaulo, tradingWeeksInMonth } from "../src/lib/dates";
 import { comparePhrase, goalPercent, recordingStreak } from "../src/lib/insights";
-import { formatBRL, formatBRLCompact, parseMoneyInput, sanitizeMoneyTyping, toCents } from "../src/lib/money";
+import { formatBRL, formatBRLCompact, fromCents, parseMoneyInput, sanitizeMoneyTyping, toCents } from "../src/lib/money";
 import { amountSchema, credentialsSchema, dateSchema, goalSchema } from "../src/lib/validators";
 
 assert.equal(parseMoneyInput("150,00"), "150.00");
@@ -17,6 +17,8 @@ assert.equal(parseMoneyInput("-"), null);
 assert.equal(sanitizeMoneyTyping("-80,506"), "-80,50");
 assert.equal(toCents("-80.50"), -8050);
 assert.equal(toCents("150.00"), 15000);
+assert.equal(fromCents(325000), "3250.00");
+assert.equal(fromCents(Math.round(325000 / 5)), "650.00");
 assert.match(formatBRL("150.00"), /150,00/);
 assert.match(formatBRL("-80.50"), /80,50/);
 assert.match(formatBRLCompact("1500.00"), /R\$/);
