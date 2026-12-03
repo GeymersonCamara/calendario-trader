@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { ChevronIcon, PencilIcon } from "@/components/icons";
 import { buildMonthGrid, MONTHS_PT, WEEKDAYS_PT } from "@/lib/dates";
-import { formatBRL, formatBRLCompact, toCents } from "@/lib/money";
+import { formatBRL, formatCalendarAmount, toCents } from "@/lib/money";
 
 type CalendarGridProps = {
   year: number;
@@ -87,7 +87,7 @@ export function CalendarGrid({
         ))}
         {cells.map((cell, index) => {
           if (!cell) {
-            return <div key={`empty-${index}`} className="min-h-[4.6rem] sm:min-h-[5.6rem]" />;
+            return <div key={`empty-${index}`} className="min-h-[4.6rem] min-w-0 sm:min-h-[5.6rem]" />;
           }
 
           const amount = entryMap.get(cell.date) ?? null;
@@ -101,7 +101,7 @@ export function CalendarGrid({
           return (
             <article
               key={cell.date}
-              className={`day-cell day-${tone} relative flex min-h-[4.6rem] cursor-pointer flex-col rounded-lg border p-1 sm:min-h-[5.6rem] sm:p-2 ${
+              className={`day-cell day-${tone} relative flex min-h-[4.6rem] min-w-0 cursor-pointer flex-col overflow-hidden rounded-lg border p-1 sm:min-h-[5.6rem] sm:p-2 ${
                 isToday ? "day-today" : ""
               }`}
             >
@@ -122,14 +122,14 @@ export function CalendarGrid({
                     onEdit(cell.date);
                   }}
                   aria-label={`Editar ${cell.day} de ${MONTHS_PT[month]} de ${year}`}
-                  className="pointer-events-auto rounded-md p-1 text-faint transition hover:bg-white/10 hover:text-ink"
+                  className="pointer-events-auto hidden rounded-md p-1 text-faint transition hover:bg-white/10 hover:text-ink sm:inline-flex"
                 >
                   <PencilIcon />
                 </button>
               </div>
               {amount !== null ? (
                 <p
-                  className={`pointer-events-none relative z-10 mt-auto text-[10px] leading-tight font-semibold tabular-nums sm:text-xs ${
+                  className={`pointer-events-none relative z-10 mt-auto max-w-full text-center text-[9px] leading-tight font-semibold break-all tabular-nums sm:text-left sm:text-xs sm:break-normal ${
                     cents !== null && cents > 0
                       ? "text-gain"
                       : cents !== null && cents < 0
@@ -138,7 +138,7 @@ export function CalendarGrid({
                   }`}
                   title={formatBRL(amount)}
                 >
-                  <span className="sm:hidden">{formatBRLCompact(amount)}</span>
+                  <span className="sm:hidden">{formatCalendarAmount(amount)}</span>
                   <span className="hidden sm:inline">{formatBRL(amount)}</span>
                 </p>
               ) : (

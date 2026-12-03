@@ -82,8 +82,8 @@ $env:SEED_DEMO="1"; npm run db:seed
 
 - Se a banca inicial ainda não foi salva, um modal pede o saldo. Depois disso ele não volta; o lápis ao lado do saldo permite corrigir.
 - Se o dia de hoje (São Paulo) não tiver lançamento, outro modal pede o resultado, com **Zerar dia (R$ 0,00)** e **Preencher depois**. Preencher depois só vale para aquela visita: ao entrar de novo, a pergunta volta se o dia continuar vazio.
-- O calendário começa no domingo. O dia inteiro abre o lançamento, e o lápis também. No celular, deslizar para o lado troca o mês.
-- O cabeçalho mostra a banca inicial, o saldo atual (inicial + todos os lançamentos) e o resultado do mês que está aberto, com a diferença para o mês anterior.
+- O calendário começa no domingo. O dia inteiro abre o lançamento. No celular o valor fica dentro do dia, sem o lápis; em telas maiores o lápis continua no canto. Deslizar para o lado troca o mês.
+- O cabeçalho mostra a banca inicial, o saldo atual (inicial + todos os lançamentos) e o resultado do mês que está aberto, com a diferença para o mês anterior. O olho de cada cartão oculta só aquele número neste navegador.
 - Abaixo do calendário ficam o total do mês, a sequência de dias preenchidos, o melhor dia e a média.
 - O gráfico de colunas soma cada mês do ano escolhido. Ao passar o mouse, aparece a diferença para o mês anterior.
 - A meta semanal começa em R$ 650,00 e considera só dias úteis, de segunda a sexta, mesmo quando a semana atravessa dois meses. Ela recomeça na segunda. A meta mensal é a semanal vezes as semanas que começam naquele mês, e os dois lápis editam esses valores. Ao salvar a mensal, a semanal é ajustada para o mês aberto bater com o valor digitado. O resultado do mês zera no dia 1.

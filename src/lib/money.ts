@@ -76,6 +76,13 @@ export function fromCents(cents: number): string {
   return `${negative ? "-" : ""}${ints}.${fraction}`;
 }
 
+export function formatCalendarAmount(amount: string): string {
+  return new Intl.NumberFormat("pt-BR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number(amount));
+}
+
 export function formatBRLCompact(amount: string | number): string {
   const value = typeof amount === "number" ? amount : Number(amount);
   const abs = Math.abs(value);

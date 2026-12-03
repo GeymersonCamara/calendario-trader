@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { buildMonthGrid, currentWeek, previousWeek, shiftIsoDate, shiftMonthKey, todayInSaoPaulo, tradingWeeksInMonth } from "../src/lib/dates";
 import { comparePhrase, goalPercent, recordingStreak } from "../src/lib/insights";
-import { formatBRL, formatBRLCompact, fromCents, parseMoneyInput, sanitizeMoneyTyping, toCents } from "../src/lib/money";
+import { formatBRL, formatBRLCompact, formatCalendarAmount, fromCents, parseMoneyInput, sanitizeMoneyTyping, toCents } from "../src/lib/money";
 import { amountSchema, credentialsSchema, dateSchema, goalSchema } from "../src/lib/validators";
 
 assert.equal(parseMoneyInput("150,00"), "150.00");
@@ -22,6 +22,8 @@ assert.equal(fromCents(Math.round(325000 / 5)), "650.00");
 assert.match(formatBRL("150.00"), /150,00/);
 assert.match(formatBRL("-80.50"), /80,50/);
 assert.match(formatBRLCompact("1500.00"), /R\$/);
+assert.equal(formatCalendarAmount("292.55"), "292,55");
+assert.equal(formatCalendarAmount("-80.50"), "-80,50");
 
 const invalidEmail = credentialsSchema.safeParse({ email: "nao-e-email", password: "123" });
 assert.equal(invalidEmail.success, false);

@@ -8,7 +8,7 @@ import { CalendarGrid } from "@/components/calendar-grid";
 import { DayModal } from "@/components/day-modal";
 import { GoalCard } from "@/components/goal-card";
 import { GoalModal } from "@/components/goal-modal";
-import { Brand, PencilIcon } from "@/components/icons";
+import { Brand, EyeIcon, EyeOffIcon, PencilIcon } from "@/components/icons";
 import { LogoutButton } from "@/components/logout-button";
 import { MonthSummary } from "@/components/month-summary";
 import type { SaveImpact } from "@/components/save-preview";
@@ -41,6 +41,11 @@ export function Dashboard({
     null,
   );
   const [weeklyOverride, setWeeklyOverride] = useState<{ source: string; value: string } | null>(null);
+  const [hiddenAmounts, setHiddenAmounts] = useState<HiddenAmounts>({
+    initial: false,
+    current: false,
+    month: false,
+  });
 
   const rows = entryOverride?.source === entries ? entryOverride.rows : entries;
   const balance = balanceOverride?.source === initialBalance ? balanceOverride.value : initialBalance;
@@ -51,6 +56,18 @@ export function Dashboard({
     const timer = window.setTimeout(() => setToast(null), 3600);
     return () => window.clearTimeout(timer);
   }, [toast]);
+
+  useEffect(() => {
+    setHiddenAmounts(readHiddenAmounts());
+  }, []);
+
+  function toggleAmount(key: keyof HiddenAmounts) {
+    setHiddenAmounts((current) => {
+      const next = { ...current, [key]: !current[key] };
+      localStorage.setItem(HIDDEN_AMOUNTS_KEY, JSON.stringify(next));
+      return next;
+    });
+  }
 
   const entryMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -191,44 +208,69 @@ export function Dashboard({
           <article className="rounded-2xl border border-line bg-card p-4">
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs tracking-wide text-muted uppercase">Saldo inicial</p>
-              {balance !== null ? (
-                <button
-                  type="button"
-                  onClick={() => setEditingBalance(true)}
-                  aria-label="Editar saldo da banca"
-                  className="rounded-lg p-1.5 text-faint transition hover:bg-white/10 hover:text-ink"
-                >
-                  <PencilIcon />
-                </button>
-              ) : null}
+              <div className="flex items-center">
+                <AmountVisibility
+                  label="saldo inicial"
+                  hidden={hiddenAmounts.initial}
+                  onToggle={() => toggleAmount("initial")}
+                />
+                {balance !== null ? (
+                  <button
+                    type="button"
+                    onClick={() => setEditingBalance(true)}
+                    aria-label="Editar saldo da banca"
+                    className="rounded-lg p-1.5 text-faint transition hover:bg-white/10 hover:text-ink"
+                  >
+                    <PencilIcon />
+                  </button>
+                ) : null}
+              </div>
             </div>
             <p className="mt-2 text-xl font-semibold tabular-nums text-ink">
-              {balance === null ? "Não informado" : formatBRL(balance)}
+              {hiddenAmounts.initial ? MASKED_AMOUNT : balance === null ? "Não informado" : formatBRL(balance)}
             </p>
           </article>
           <article className="rounded-2xl border border-line bg-card p-4">
-            <p className="text-xs tracking-wide text-muted uppercase">Saldo atual</p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs tracking-wide text-muted uppercase">Saldo atual</p>
+              <AmountVisibility
+                label="saldo atual"
+                hidden={hiddenAmounts.current}
+                onToggle={() => toggleAmount("current")}
+              />
+            </div>
             <p className="mt-2 text-xl font-semibold tabular-nums text-ink">
-              {currentCents === null ? "—" : formatBRLFromCents(currentCents)}
+              {hiddenAmounts.current ? MASKED_AMOUNT : currentCents === null ? "—" : formatBRLFromCents(currentCents)}
             </p>
             <p className="mt-1 text-xs text-faint">Banca inicial + todos os lançamentos</p>
           </article>
           <article className="rounded-2xl border border-line bg-card p-4">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-start justify-between gap-2">
               <p className="text-xs tracking-wide text-muted uppercase">
                 Resultado de {MONTHS_PT[cursor.month]}
                 {cursor.year === year ? "" : ` de ${cursor.year}`}
               </p>
-              {isCurrentMonth ? (
-                <span className="rounded-full border border-gold/40 px-2 py-0.5 text-[10px] tracking-wide text-gold uppercase">
-                  Mês atual
-                </span>
-              ) : null}
+              <div className="flex shrink-0 items-center gap-1">
+                {isCurrentMonth ? (
+                  <span className="rounded-full border border-gold/40 px-2 py-0.5 text-[10px] tracking-wide text-gold uppercase">
+                    Mês atual
+                  </span>
+                ) : null}
+                <AmountVisibility
+                  label="resultado do mês"
+                  hidden={hiddenAmounts.month}
+                  onToggle={() => toggleAmount("month")}
+                />
+              </div>
             </div>
-            <p className={`mt-2 text-xl font-semibold tabular-nums ${toneClass(viewed.totalCents)}`}>
-              {formatBRLFromCents(viewed.totalCents)}
+            <p
+              className={`mt-2 text-xl font-semibold tabular-nums ${
+                hiddenAmounts.month ? "text-faint" : toneClass(viewed.totalCents)
+              }`}
+            >
+              {hiddenAmounts.month ? MASKED_AMOUNT : formatBRLFromCents(viewed.totalCents)}
             </p>
-            <p className="mt-1 text-xs text-faint">{monthComparison}</p>
+            {hiddenAmounts.month ? null : <p className="mt-1 text-xs text-faint">{monthComparison}</p>}
           </article>
         </div>
       </header>
@@ -367,6 +409,49 @@ function monthHighlights(monthKey: string, entryMap: Map<string, string>) {
     bestDay: best ? `${formatBRLFromCents(best.cents)} · ${formatShortDate(best.date)}` : null,
     average: count > 0 ? formatBRLFromCents(Math.round(total / count)) : null,
   };
+}
+
+const HIDDEN_AMOUNTS_KEY = "ct-hidden-amounts";
+const MASKED_AMOUNT = "••••";
+
+type HiddenAmounts = { initial: boolean; current: boolean; month: boolean };
+
+function readHiddenAmounts(): HiddenAmounts {
+  const empty = { initial: false, current: false, month: false };
+  try {
+    const raw = localStorage.getItem(HIDDEN_AMOUNTS_KEY);
+    if (!raw) return empty;
+    const parsed = JSON.parse(raw) as Partial<HiddenAmounts>;
+    return {
+      initial: parsed.initial === true,
+      current: parsed.current === true,
+      month: parsed.month === true,
+    };
+  } catch {
+    return empty;
+  }
+}
+
+function AmountVisibility({
+  label,
+  hidden,
+  onToggle,
+}: {
+  label: string;
+  hidden: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={hidden}
+      aria-label={hidden ? `Mostrar ${label}` : `Ocultar ${label}`}
+      className="rounded-lg p-1.5 text-faint transition hover:bg-white/10 hover:text-ink"
+    >
+      {hidden ? <EyeOffIcon /> : <EyeIcon />}
+    </button>
+  );
 }
 
 function toneClass(cents: number) {
