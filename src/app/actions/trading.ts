@@ -3,7 +3,7 @@
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/lib/db";
-import { entries, users } from "@/lib/db/schema";
+import { entries, monthGoals, users } from "@/lib/db/schema";
 import { requireUserId } from "@/lib/session";
 import type { ActionResult } from "@/lib/types";
 import { amountSchema, entrySchema, dateSchema, goalSchema } from "@/lib/validators";
@@ -77,14 +77,23 @@ export async function saveGoal(input: unknown): Promise<ActionResult> {
 
   try {
     const db = await getDb();
-    await db
-      .update(users)
-      .set(
-        parsed.data.kind === "weekly"
-          ? { weeklyGoal: parsed.data.amount }
-          : { monthlyGoal: parsed.data.amount },
-      )
-      .where(eq(users.id, userId));
+    if (parsed.data.kind === "weekly") {
+      await db.update(users).set({ weeklyGoal: parsed.data.amount }).where(eq(users.id, userId));
+    } else {
+      const now = new Date();
+      await db
+        .insert(monthGoals)
+        .values({
+          userId,
+          month: parsed.data.month,
+          amount: parsed.data.amount,
+          updatedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: [monthGoals.userId, monthGoals.month],
+          set: { amount: parsed.data.amount, updatedAt: now },
+        });
+    }
   } catch (error) {
     return failure(error);
   }

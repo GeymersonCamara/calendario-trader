@@ -56,7 +56,18 @@ export const goalAmountSchema = amountSchema.refine(
   "A meta precisa ser maior que zero.",
 );
 
-export const goalSchema = z.object({
-  kind: z.enum(["weekly", "monthly"]),
-  amount: goalAmountSchema,
-});
+const monthKeySchema = z
+  .string()
+  .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Informe um mês válido.");
+
+export const goalSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("weekly"),
+    amount: goalAmountSchema,
+  }),
+  z.object({
+    kind: z.literal("monthly"),
+    month: monthKeySchema,
+    amount: goalAmountSchema,
+  }),
+]);

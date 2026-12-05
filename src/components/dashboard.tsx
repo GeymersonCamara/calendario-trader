@@ -18,7 +18,7 @@ import { buildYearPoints, YearChart } from "@/components/year-chart";
 import { currentWeek, formatShortDate, MONTHS_PT, previousWeek, shiftMonth, shiftMonthKey, tradingWeeksInMonth } from "@/lib/dates";
 import { comparePhrase, recordingStreak } from "@/lib/insights";
 import { formatBRL, formatBRLFromCents, fromCents, toCents } from "@/lib/money";
-import type { ActionResult, DashboardData, EntryDTO } from "@/lib/types";
+import type { ActionResult, DashboardData, EntryDTO, MonthGoalDTO } from "@/lib/types";
 
 export function Dashboard({
   email,
@@ -26,6 +26,7 @@ export function Dashboard({
   weeklyGoal,
   today,
   entries,
+  monthGoals,
 }: DashboardData) {
   const router = useRouter();
   const [year, month] = today.split("-").map(Number);
@@ -41,6 +42,10 @@ export function Dashboard({
     null,
   );
   const [weeklyOverride, setWeeklyOverride] = useState<{ source: string; value: string } | null>(null);
+  const [monthGoalOverride, setMonthGoalOverride] = useState<{
+    source: MonthGoalDTO[];
+    rows: MonthGoalDTO[];
+  } | null>(null);
   const [hiddenAmounts, setHiddenAmounts] = useState<HiddenAmounts>({
     initial: false,
     current: false,
@@ -50,6 +55,7 @@ export function Dashboard({
   const rows = entryOverride?.source === entries ? entryOverride.rows : entries;
   const balance = balanceOverride?.source === initialBalance ? balanceOverride.value : initialBalance;
   const weekly = weeklyOverride?.source === weeklyGoal ? weeklyOverride.value : weeklyGoal;
+  const goalRows = monthGoalOverride?.source === monthGoals ? monthGoalOverride.rows : monthGoals;
 
   useEffect(() => {
     if (!toast) return;
@@ -109,7 +115,9 @@ export function Dashboard({
   const currentCents = initialCents === null ? null : initialCents + allEntriesCents;
   const weeklyGoalCents = toCents(weekly);
   const weeksInViewedMonth = tradingWeeksInMonth(cursor.year, cursor.month);
-  const monthlyGoalCents = weeklyGoalCents * weeksInViewedMonth;
+  const customMonthGoal = goalRows.find((goal) => goal.month === viewedKey)?.amount ?? null;
+  const monthlyGoalCents =
+    customMonthGoal === null ? weeklyGoalCents * weeksInViewedMonth : toCents(customMonthGoal);
   const needsBalance = balance === null;
   const needsToday = !needsBalance && !entryMap.has(today) && !skippedToday;
   const highlights = monthHighlights(viewedKey, entryMap);
@@ -176,19 +184,27 @@ export function Dashboard({
   }
 
   async function persistGoal(amount: string): Promise<ActionResult> {
-    const weeklyAmount =
-      editingGoal === "monthly" ? fromCents(Math.round(toCents(amount) / weeksInViewedMonth)) : amount;
-    if (toCents(weeklyAmount) <= 0) {
-      return { ok: false, message: "A meta precisa ser maior que zero em cada semana." };
+    if (editingGoal === "monthly") {
+      const previous = goalRows;
+      setMonthGoalOverride({ source: monthGoals, rows: upsertMonthGoal(previous, viewedKey, amount) });
+      const result = await saveGoal({ kind: "monthly", month: viewedKey, amount });
+      if (!result.ok) {
+        setMonthGoalOverride({ source: monthGoals, rows: previous });
+        return result;
+      }
+      setToast("Meta mensal atualizada.");
+      router.refresh();
+      return result;
     }
+
     const previous = weekly;
-    setWeeklyOverride({ source: weeklyGoal, value: weeklyAmount });
-    const result = await saveGoal({ kind: "weekly", amount: weeklyAmount });
+    setWeeklyOverride({ source: weeklyGoal, value: amount });
+    const result = await saveGoal({ kind: "weekly", amount });
     if (!result.ok) {
       setWeeklyOverride({ source: weeklyGoal, value: previous });
       return result;
     }
-    setToast(editingGoal === "monthly" ? "Meta mensal atualizada." : "Meta semanal atualizada.");
+    setToast("Meta semanal atualizada.");
     router.refresh();
     return result;
   }
@@ -358,6 +374,13 @@ export function Dashboard({
       <Toast message={toast} />
     </div>
   );
+}
+
+function upsertMonthGoal(list: MonthGoalDTO[], month: string, amount: string): MonthGoalDTO[] {
+  const next = list.filter((goal) => goal.month !== month);
+  next.push({ month, amount });
+  next.sort((left, right) => left.month.localeCompare(right.month));
+  return next;
 }
 
 function upsertEntry(list: EntryDTO[], date: string, amount: string): EntryDTO[] {

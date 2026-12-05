@@ -21,3 +21,12 @@ CREATE TABLE IF NOT EXISTS entries (
 
 ALTER TABLE users ADD COLUMN IF NOT EXISTS weekly_goal numeric(14, 2) NOT NULL DEFAULT 650.00;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS monthly_goal numeric(14, 2) NOT NULL DEFAULT 2600.00;
+
+CREATE TABLE IF NOT EXISTS month_goals (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  month text NOT NULL,
+  amount numeric(14, 2) NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT month_goals_user_month_unique UNIQUE (user_id, month)
+);

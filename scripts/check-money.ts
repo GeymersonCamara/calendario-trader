@@ -66,6 +66,8 @@ assert.equal(comparePhrase(0, "a semana passada", "Igual à semana passada"), "I
 assert.equal(goalPercent(45700, 65000), "70,3%");
 const goal = goalSchema.safeParse({ kind: "weekly", amount: "650,00" });
 assert.equal(goal.success, true);
+assert.equal(goalSchema.safeParse({ kind: "monthly", month: "2026-11", amount: "3250,00" }).success, true);
+assert.equal(goalSchema.safeParse({ kind: "monthly", month: "2026-13", amount: "3250,00" }).success, false);
 assert.equal(goalSchema.safeParse({ kind: "monthly", amount: "0,00" }).success, false);
 
 console.log("money e datas ok");

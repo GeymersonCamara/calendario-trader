@@ -43,8 +43,8 @@ export function GoalModal({ kind, current, onClose, onPersist }: GoalModalProps)
       title={weekly ? "Meta semanal" : "Meta mensal"}
       description={
         weekly
-          ? "Esse valor vale para cada semana útil, de segunda a sexta, mesmo quando ela atravessa dois meses. A conta recomeça na segunda. A meta do mês é este valor vezes as semanas que começam nele."
-          : "Esse valor vale para o mês aberto. Ele se divide pelas semanas úteis que começam nesse mês e atualiza a meta semanal. Os outros meses usam a mesma semanal vezes as semanas deles."
+          ? "Esse valor vale para cada semana útil, de segunda a sexta, mesmo quando ela atravessa dois meses. A conta recomeça na segunda. Um mês sem meta própria usa este valor vezes as semanas que começam nele."
+          : "Esse valor vale só para o mês aberto. Os outros meses continuam com a meta de cada um."
       }
       onClose={onClose}
     >

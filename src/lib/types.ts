@@ -5,11 +5,16 @@ export type EntryDTO = {
   amount: string;
 };
 
+export type MonthGoalDTO = {
+  month: string;
+  amount: string;
+};
+
 export type DashboardData = {
   email: string;
   initialBalance: string | null;
   weeklyGoal: string;
-  monthlyGoal: string;
   today: string;
   entries: EntryDTO[];
+  monthGoals: MonthGoalDTO[];
 };
