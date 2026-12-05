@@ -11,14 +11,16 @@ import { recordingStreak } from "@/lib/insights";
 import { formatBRL, formatBRLFromCents, toCents } from "@/lib/money";
 import type { DashboardData, PartnerViewData } from "@/lib/types";
 
+const WHATSAPP_PARTNER = "https://wa.me/5584994541561";
+
 type PartnerDashboardProps = {
-  earnings: PartnerViewData;
+  earnings: PartnerViewData | null;
   trades: DashboardData;
 };
 
 export function PartnerDashboard({ earnings, trades }: PartnerDashboardProps) {
   const [tab, setTab] = useState<"rendimentos" | "trades">("rendimentos");
-  const called = earnings.displayName ?? earnings.name;
+  const called = trades.displayName ?? trades.email;
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-3 py-5 sm:px-6 sm:py-8">
@@ -26,19 +28,16 @@ export function PartnerDashboard({ earnings, trades }: PartnerDashboardProps) {
         <div className="flex items-center justify-between gap-3">
           <Brand compact />
           <div className="flex items-center gap-2 sm:gap-3">
-            <span className="hidden max-w-56 truncate text-sm text-muted sm:inline" title={earnings.email}>
-              {earnings.displayName ?? earnings.email}
+            <span className="hidden max-w-56 truncate text-sm text-muted sm:inline" title={trades.email}>
+              {called}
             </span>
             <LogoutButton />
           </div>
         </div>
-        <div>
-          <p className="text-xs tracking-wide text-muted uppercase">Parceiro</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink">{called}</h1>
-        </div>
-        <div className="flex gap-2" role="tablist" aria-label="Áreas do parceiro">
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">{trades.displayName ?? "Sua conta"}</h1>
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Áreas da conta">
           <TabButton selected={tab === "rendimentos"} onClick={() => setTab("rendimentos")}>
-            Rendimentos
+            Meus Rendimentos
           </TabButton>
           <TabButton selected={tab === "trades"} onClick={() => setTab("trades")}>
             Meus Trades
@@ -46,10 +45,34 @@ export function PartnerDashboard({ earnings, trades }: PartnerDashboardProps) {
         </div>
       </header>
 
-      {tab === "rendimentos" ? <EarningsView earnings={earnings} /> : <Dashboard embedded {...trades} />}
+      {tab === "rendimentos" ? (
+        earnings ? (
+          <EarningsView earnings={earnings} />
+        ) : (
+          <NotPartner />
+        )
+      ) : (
+        <Dashboard embedded {...trades} />
+      )}
 
-      <p className="mt-6 text-center text-xs text-faint sm:hidden">{earnings.displayName ?? earnings.email}</p>
+      <p className="mt-6 text-center text-xs text-faint sm:hidden">{called}</p>
     </div>
+  );
+}
+
+function NotPartner() {
+  return (
+    <section className="mx-auto mt-16 flex w-full max-w-md flex-col items-center px-4 text-center">
+      <h2 className="text-xl font-semibold text-ink">Você não é parceiro</h2>
+      <a
+        href={WHATSAPP_PARTNER}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-6 rounded-xl bg-ink px-4 py-3 text-sm font-semibold text-canvas transition hover:bg-white"
+      >
+        Seja um investidor parceiro
+      </a>
+    </section>
   );
 }
 

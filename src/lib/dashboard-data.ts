@@ -14,7 +14,7 @@ export type DashboardLoad =
   | { status: "anonymous" }
   | { status: "missing" }
   | { status: "ready"; kind: "owner"; data: DashboardData }
-  | { status: "ready"; kind: "partner"; earnings: PartnerViewData; trades: DashboardData };
+  | { status: "ready"; kind: "member"; earnings: PartnerViewData | null; trades: DashboardData };
 
 export async function loadDashboard(): Promise<DashboardLoad> {
   const session = await getSession();
@@ -40,16 +40,12 @@ export async function loadDashboard(): Promise<DashboardLoad> {
     }
 
     const partnerView = await loadPartner(session.userId, user.email, user.displayName);
-    if (partnerView) {
-      return {
-        status: "ready",
-        kind: "partner",
-        earnings: partnerView,
-        trades: await loadOwner(session.userId, user, false),
-      };
-    }
-
-    return { status: "ready", kind: "owner", data: await loadOwner(session.userId, user, false) };
+    return {
+      status: "ready",
+      kind: "member",
+      earnings: partnerView,
+      trades: await loadOwner(session.userId, user, false),
+    };
   } catch (error) {
     throw toPublicError(error);
   }
