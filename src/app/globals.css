@@ -76,6 +76,14 @@ body {
   transform: translateY(-1px);
 }
 
+.day-cell.day-readonly {
+  cursor: default;
+}
+
+.day-cell.day-readonly:hover {
+  transform: none;
+}
+
 .day-today {
   outline: 1px solid rgba(224, 177, 90, 0.85);
   outline-offset: 1px;

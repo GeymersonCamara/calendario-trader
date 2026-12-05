@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { deleteEntry, saveEntry, saveGoal, saveInitialBalance } from "@/app/actions/trading";
 import { BalanceModal } from "@/components/balance-modal";
+import { PartnersPanel } from "@/components/partners-panel";
 import { CalendarGrid } from "@/components/calendar-grid";
 import { DayModal } from "@/components/day-modal";
 import { GoalCard } from "@/components/goal-card";
@@ -27,6 +28,8 @@ export function Dashboard({
   today,
   entries,
   monthGoals,
+  isAdmin,
+  partners,
 }: DashboardData) {
   const router = useRouter();
   const [year, month] = today.split("-").map(Number);
@@ -46,6 +49,7 @@ export function Dashboard({
     source: MonthGoalDTO[];
     rows: MonthGoalDTO[];
   } | null>(null);
+  const [tab, setTab] = useState<"calendario" | "parceiros">("calendario");
   const [hiddenAmounts, setHiddenAmounts] = useState<HiddenAmounts>({
     initial: false,
     current: false,
@@ -215,6 +219,11 @@ export function Dashboard({
         <div className="flex items-center justify-between gap-3">
           <Brand compact />
           <div className="flex items-center gap-2 sm:gap-3">
+            {isAdmin ? (
+              <span className="rounded-full border border-gold/40 px-2 py-0.5 text-[10px] tracking-wide text-gold uppercase">
+                Admin
+              </span>
+            ) : null}
             <span className="hidden max-w-56 truncate text-sm text-muted sm:inline">{email}</span>
             <LogoutButton />
           </div>
@@ -291,7 +300,23 @@ export function Dashboard({
         </div>
       </header>
 
-      <div className="mt-6 grid items-start gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.9fr)]">
+      {isAdmin ? (
+        <div className="mt-6 flex gap-2" role="tablist" aria-label="Áreas do painel">
+          <TabButton selected={tab === "calendario"} onClick={() => setTab("calendario")}>
+            Calendário
+          </TabButton>
+          <TabButton selected={tab === "parceiros"} onClick={() => setTab("parceiros")}>
+            Parceiros
+          </TabButton>
+        </div>
+      ) : null}
+
+      {isAdmin && tab === "parceiros" ? (
+        <div className="mt-4">
+          <PartnersPanel partners={partners} currentCents={currentCents} />
+        </div>
+      ) : (
+      <div className={`${isAdmin ? "mt-4" : "mt-6"} grid items-start gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.9fr)]`}>
         <div className="space-y-4">
           <CalendarGrid
             year={cursor.year}
@@ -338,6 +363,7 @@ export function Dashboard({
           />
         </div>
       </div>
+      )}
 
       <p className="mt-6 text-center text-xs text-faint sm:hidden">{email}</p>
 
@@ -453,6 +479,30 @@ function readHiddenAmounts(): HiddenAmounts {
   } catch {
     return empty;
   }
+}
+
+function TabButton({
+  selected,
+  onClick,
+  children,
+}: {
+  selected: boolean;
+  onClick: () => void;
+  children: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={selected}
+      onClick={onClick}
+      className={`rounded-xl border px-4 py-2 text-sm font-medium transition ${
+        selected ? "border-gold/50 bg-card text-ink" : "border-line text-muted hover:text-ink"
+      }`}
+    >
+      {children}
+    </button>
+  );
 }
 
 function AmountVisibility({

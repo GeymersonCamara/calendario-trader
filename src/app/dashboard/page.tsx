@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Dashboard } from "@/components/dashboard";
 import { DashboardSkeleton } from "@/components/dashboard-skeleton";
 import { LogoutButton } from "@/components/logout-button";
+import { PartnerDashboard } from "@/components/partner-dashboard";
 import { loadDashboard } from "@/lib/dashboard-data";
 
 export const metadata = {
@@ -34,6 +35,10 @@ async function DashboardContent() {
         </div>
       </main>
     );
+  }
+
+  if (result.kind === "partner") {
+    return <PartnerDashboard key={result.data.email} {...result.data} />;
   }
 
   return <Dashboard key={result.data.email} {...result.data} />;

@@ -60,6 +60,16 @@ const monthKeySchema = z
   .string()
   .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Informe um mês válido.");
 
+export const partnerSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Informe o nome do parceiro.")
+    .max(80, "O nome é longo demais."),
+  email: emailField,
+  amount: amountSchema.refine((value) => toCents(value) > 0, "O valor investido precisa ser maior que zero."),
+});
+
 export const goalSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("weekly"),

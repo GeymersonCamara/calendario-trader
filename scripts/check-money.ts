@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { buildMonthGrid, currentWeek, previousWeek, shiftIsoDate, shiftMonthKey, todayInSaoPaulo, tradingWeeksInMonth } from "../src/lib/dates";
 import { comparePhrase, goalPercent, recordingStreak } from "../src/lib/insights";
 import { formatBRL, formatBRLCompact, formatCalendarAmount, fromCents, parseMoneyInput, sanitizeMoneyTyping, toCents } from "../src/lib/money";
+import { buildPartnerDays, currentParticipation, formatShare } from "../src/lib/shares";
 import { amountSchema, credentialsSchema, dateSchema, goalSchema } from "../src/lib/validators";
 
 assert.equal(parseMoneyInput("150,00"), "150.00");
@@ -69,5 +70,57 @@ assert.equal(goal.success, true);
 assert.equal(goalSchema.safeParse({ kind: "monthly", month: "2026-11", amount: "3250,00" }).success, true);
 assert.equal(goalSchema.safeParse({ kind: "monthly", month: "2026-13", amount: "3250,00" }).success, false);
 assert.equal(goalSchema.safeParse({ kind: "monthly", amount: "0,00" }).success, false);
+
+const partnerStake = [{ investedCents: 50000, joinedOn: "2026-12-01" }];
+const partnerDay = buildPartnerDays(
+  [{ date: "2026-12-07", amount: "400.00" }],
+  200000,
+  50000,
+  "2026-12-01",
+  partnerStake,
+);
+assert.equal(partnerDay[0]?.amount, "80.00");
+assert.equal(partnerDay[0]?.shareLabel, "20%");
+assert.equal(
+  buildPartnerDays([{ date: "2026-12-07", amount: "-200.00" }], 200000, 50000, "2026-12-01", partnerStake)[0]?.amount,
+  "-40.00",
+);
+
+const afterPastProfit = buildPartnerDays(
+  [
+    { date: "2026-11-30", amount: "292.55" },
+    { date: "2026-12-07", amount: "400.00" },
+  ],
+  200000,
+  50000,
+  "2026-12-01",
+  partnerStake,
+);
+assert.equal(afterPastProfit.length, 1);
+assert.equal(afterPastProfit[0]?.date, "2026-12-07");
+assert.equal(afterPastProfit[0]?.amount, "71.62");
+
+const twoPartners = buildPartnerDays(
+  [{ date: "2026-12-07", amount: "400.00" }],
+  200000,
+  50000,
+  "2026-12-01",
+  [
+    { investedCents: 50000, joinedOn: "2026-12-01" },
+    { investedCents: 50000, joinedOn: "2026-12-01" },
+  ],
+);
+assert.equal(twoPartners[0]?.amount, "66.67");
+assert.equal(twoPartners[0]?.shareLabel, "16,67%");
+assert.equal(
+  buildPartnerDays([{ date: "2026-12-07", amount: "400.00" }], 200000, 50000, "2026-12-01", [
+    { investedCents: 50000, joinedOn: "2026-12-01" },
+    { investedCents: 50000, joinedOn: "2026-12-10" },
+  ])[0]?.amount,
+  "80.00",
+);
+assert.equal(formatShare(50000, 250000), "20%");
+assert.equal(currentParticipation(50000, 200000, 50000).shareLabel, "20%");
+assert.equal(currentParticipation(50000, 200000, 50000).baseCents, 250000);
 
 console.log("money e datas ok");

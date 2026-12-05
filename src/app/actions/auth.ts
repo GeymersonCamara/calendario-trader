@@ -3,6 +3,7 @@
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
+import { linkPartnerAccount } from "@/lib/partner-link";
 import { isUniqueViolation } from "@/lib/db-error";
 import { getDb } from "@/lib/db";
 import { users } from "@/lib/db/schema";
@@ -38,6 +39,7 @@ export async function register(input: unknown): Promise<ActionResult> {
       .values({ email: parsed.data.email, passwordHash })
       .returning({ id: users.id });
 
+    await linkPartnerAccount(created.id, parsed.data.email);
     await setSession(created.id, parsed.data.email);
   } catch (error) {
     if (isUniqueViolation(error)) {
@@ -69,6 +71,7 @@ export async function login(input: unknown): Promise<ActionResult> {
       return { ok: false, message: "E-mail ou senha inválidos." };
     }
 
+    await linkPartnerAccount(user.id, parsed.data.email);
     await setSession(user.id, parsed.data.email);
   } catch (error) {
     return failure(error, "Não foi possível entrar. Tente de novo.");

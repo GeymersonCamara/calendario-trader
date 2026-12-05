@@ -32,6 +32,23 @@ export const monthGoals = pgTable(
   (table) => [uniqueIndex("month_goals_user_month_idx").on(table.userId, table.month)],
 );
 
+export const partners = pgTable(
+  "partners",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    operatorId: uuid("operator_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    investedAmount: numeric("invested_amount", { precision: 14, scale: 2 }).notNull(),
+    joinedOn: date("joined_on").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("partners_operator_email_idx").on(table.operatorId, table.email)],
+);
+
 export const entries = pgTable(
   "entries",
   {
