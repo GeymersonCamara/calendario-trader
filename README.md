@@ -89,6 +89,7 @@ $env:SEED_DEMO="1"; npm run db:seed
 - O gráfico de colunas soma cada mês do ano escolhido. Ao passar o mouse, aparece a diferença para o mês anterior.
 - A meta semanal começa em R$ 650,00 e considera só dias úteis, de segunda a sexta, mesmo quando a semana atravessa dois meses. Ela recomeça na segunda. A meta mensal começa como a semanal vezes as semanas daquele mês e pode ser editada só para o mês aberto. O resultado do mês zera no dia 1.
 - A conta do administrador tem a aba Parceiros. Cada parceiro entra com nome, e-mail e valor investido. O e-mail liga a conta dele. A participação é esse valor dividido pelo saldo atual somado a todos os investimentos. No calendário do parceiro, cada dia publicado depois da entrada mostra a parte dele e a porcentagem daquele dia.
+- O parceiro entra direto na aba Rendimentos, sem informar banca. A aba Meus Trades é o calendário dos investimentos dele: é lá que a banca inicial e o resultado do dia são pedidos.
 - Ao digitar um resultado, o modal mostra como ficariam a meta da semana e o saldo. Depois de salvar, o calendário atualiza na hora.
 
 ## Scripts

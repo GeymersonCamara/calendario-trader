@@ -31,7 +31,8 @@ export function Dashboard({
   monthGoals,
   isAdmin,
   partners,
-}: DashboardData) {
+  embedded = false,
+}: DashboardData & { embedded?: boolean }) {
   const router = useRouter();
   const [year, month] = today.split("-").map(Number);
   const [cursor, setCursor] = useState({ year, month: month - 1 });
@@ -215,8 +216,15 @@ export function Dashboard({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-3 py-5 sm:px-6 sm:py-8">
+    <div
+      className={
+        embedded
+          ? "mt-6 flex flex-col"
+          : "mx-auto flex w-full max-w-6xl flex-1 flex-col px-3 py-5 sm:px-6 sm:py-8"
+      }
+    >
       <header className="flex flex-col gap-5">
+        {embedded ? null : (
         <div className="flex items-center justify-between gap-3">
           <Brand compact />
           <div className="flex items-center gap-2 sm:gap-3">
@@ -231,6 +239,7 @@ export function Dashboard({
             <LogoutButton />
           </div>
         </div>
+        )}
 
         <div className="grid gap-3 sm:grid-cols-3">
           <article className="rounded-2xl border border-line bg-card p-4">
@@ -368,7 +377,9 @@ export function Dashboard({
       </div>
       )}
 
-      <p className="mt-6 text-center text-xs text-faint sm:hidden">{displayName ?? email}</p>
+      {embedded ? null : (
+        <p className="mt-6 text-center text-xs text-faint sm:hidden">{displayName ?? email}</p>
+      )}
 
       {needsBalance ? <BalanceModal mode="create" initialBalance={null} onPersist={persistBalance} /> : null}
       {needsToday ? (

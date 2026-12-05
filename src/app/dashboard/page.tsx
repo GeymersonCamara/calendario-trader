@@ -38,7 +38,9 @@ async function DashboardContent() {
   }
 
   if (result.kind === "partner") {
-    return <PartnerDashboard key={result.data.email} {...result.data} />;
+    return (
+      <PartnerDashboard key={result.earnings.email} earnings={result.earnings} trades={result.trades} />
+    );
   }
 
   return <Dashboard key={result.data.email} {...result.data} />;
