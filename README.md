@@ -80,6 +80,7 @@ $env:SEED_DEMO="1"; npm run db:seed
 
 ## O que a tela faz
 
+- No cadastro, a pessoa informa como quer ser chamada. Esse nome aparece no painel dela. Quem já tinha conta continua identificado pelo e-mail.
 - Se a banca inicial ainda não foi salva, um modal pede o saldo. Depois disso ele não volta; o lápis ao lado do saldo permite corrigir.
 - Se o dia de hoje (São Paulo) não tiver lançamento, outro modal pede o resultado, com **Zerar dia (R$ 0,00)** e **Preencher depois**. Preencher depois só vale para aquela visita: ao entrar de novo, a pergunta volta se o dia continuar vazio.
 - O calendário começa no domingo. O dia inteiro abre o lançamento. No celular o valor fica dentro do dia, sem o lápis; em telas maiores o lápis continua no canto. Deslizar para o lado troca o mês.

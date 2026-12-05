@@ -10,7 +10,7 @@ export default function RegisterPage() {
   return (
     <AuthShell
       title="Criar conta"
-      subtitle="Use e-mail e senha. O saldo da banca e o resultado de hoje são pedidos logo depois, só para você."
+      subtitle="Diga como quer ser chamado, depois use e-mail e senha. O saldo da banca e o resultado de hoje são pedidos logo depois, só para você."
       footer={
         <>
           Já tem conta?{" "}

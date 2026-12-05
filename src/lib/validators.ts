@@ -20,9 +20,19 @@ const passwordField = z
     "A senha pode ter no máximo 72 caracteres.",
   );
 
+const displayNameField = z
+  .string()
+  .trim()
+  .min(2, "Informe como quer ser chamado.")
+  .max(40, "Use no máximo 40 caracteres.");
+
 export const credentialsSchema = z.object({
   email: emailField,
   password: passwordField,
+});
+
+export const registerSchema = credentialsSchema.extend({
+  displayName: displayNameField,
 });
 
 export const amountSchema = z

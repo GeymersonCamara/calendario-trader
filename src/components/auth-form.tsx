@@ -4,6 +4,7 @@ import { useState, useTransition, type FormEvent } from "react";
 import { login, register } from "@/app/actions/auth";
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
+  const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -15,13 +16,32 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     setError(null);
     startTransition(async () => {
       const action = isLogin ? login : register;
-      const result = await action({ email, password });
+      const result = await action(isLogin ? { email, password } : { displayName, email, password });
       if (result && !result.ok) setError(result.message);
     });
   }
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
+      {isLogin ? null : (
+        <div>
+          <label htmlFor="display-name" className="mb-2 block text-sm text-muted">
+            Como quer ser chamado
+          </label>
+          <input
+            id="display-name"
+            name="displayName"
+            type="text"
+            autoComplete="nickname"
+            required
+            maxLength={40}
+            value={displayName}
+            onChange={(event) => setDisplayName(event.target.value)}
+            className="w-full rounded-xl border border-line bg-canvas-2 px-3.5 py-3 text-ink outline-none transition placeholder:text-faint focus:border-gold focus:ring-2 focus:ring-gold/30"
+            placeholder="Seu nome ou apelido"
+          />
+        </div>
+      )}
       <div>
         <label htmlFor="email" className="mb-2 block text-sm text-muted">
           E-mail

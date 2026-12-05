@@ -23,6 +23,7 @@ import type { ActionResult, DashboardData, EntryDTO, MonthGoalDTO } from "@/lib/
 
 export function Dashboard({
   email,
+  displayName,
   initialBalance,
   weeklyGoal,
   today,
@@ -224,7 +225,9 @@ export function Dashboard({
                 Admin
               </span>
             ) : null}
-            <span className="hidden max-w-56 truncate text-sm text-muted sm:inline">{email}</span>
+            <span className="hidden max-w-56 truncate text-sm text-muted sm:inline" title={email}>
+              {displayName ?? email}
+            </span>
             <LogoutButton />
           </div>
         </div>
@@ -365,7 +368,7 @@ export function Dashboard({
       </div>
       )}
 
-      <p className="mt-6 text-center text-xs text-faint sm:hidden">{email}</p>
+      <p className="mt-6 text-center text-xs text-faint sm:hidden">{displayName ?? email}</p>
 
       {needsBalance ? <BalanceModal mode="create" initialBalance={null} onPersist={persistBalance} /> : null}
       {needsToday ? (

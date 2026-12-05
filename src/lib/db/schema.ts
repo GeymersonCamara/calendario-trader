@@ -11,6 +11,7 @@ import {
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   email: text("email").notNull().unique(),
+  displayName: text("display_name"),
   passwordHash: text("password_hash").notNull(),
   initialBalance: numeric("initial_balance", { precision: 14, scale: 2 }),
   weeklyGoal: numeric("weekly_goal", { precision: 14, scale: 2 }).notNull().default("650.00"),

@@ -17,6 +17,7 @@ export type PartnerDTO = {
   investedAmount: string;
   joinedOn: string;
   linked: boolean;
+  preferredName: string | null;
 };
 
 export type PartnerDayDTO = {
@@ -27,6 +28,7 @@ export type PartnerDayDTO = {
 
 export type PartnerViewData = {
   email: string;
+  displayName: string | null;
   name: string;
   investedAmount: string;
   shareLabel: string;
@@ -37,6 +39,7 @@ export type PartnerViewData = {
 
 export type DashboardData = {
   email: string;
+  displayName: string | null;
   initialBalance: string | null;
   weeklyGoal: string;
   today: string;

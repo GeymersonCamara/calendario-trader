@@ -12,6 +12,7 @@ import type { PartnerViewData } from "@/lib/types";
 
 export function PartnerDashboard({
   email,
+  displayName,
   name,
   investedAmount,
   shareLabel,
@@ -50,13 +51,15 @@ export function PartnerDashboard({
         <div className="flex items-center justify-between gap-3">
           <Brand compact />
           <div className="flex items-center gap-2 sm:gap-3">
-            <span className="hidden max-w-56 truncate text-sm text-muted sm:inline">{email}</span>
+            <span className="hidden max-w-56 truncate text-sm text-muted sm:inline" title={email}>
+              {displayName ?? email}
+            </span>
             <LogoutButton />
           </div>
         </div>
         <div>
           <p className="text-xs tracking-wide text-muted uppercase">Parceiro</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink">{name}</h1>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink">{displayName ?? name}</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
             Cada dia mostra a sua parte do resultado. A porcentagem é o seu investimento dividido pelo saldo
             atual de antes daquele dia, somado aos investimentos.
@@ -107,7 +110,7 @@ export function PartnerDashboard({
           average={highlights.average}
         />
       </div>
-      <p className="mt-6 text-center text-xs text-faint sm:hidden">{email}</p>
+      <p className="mt-6 text-center text-xs text-faint sm:hidden">{displayName ?? email}</p>
     </div>
   );
 }

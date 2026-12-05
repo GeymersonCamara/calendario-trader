@@ -1,6 +1,7 @@
 CREATE TABLE IF NOT EXISTS users (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   email text NOT NULL,
+  display_name text,
   password_hash text NOT NULL,
   initial_balance numeric(14, 2),
   weekly_goal numeric(14, 2) NOT NULL DEFAULT 650.00,
@@ -19,6 +20,7 @@ CREATE TABLE IF NOT EXISTS entries (
   CONSTRAINT entries_user_date_unique UNIQUE (user_id, date)
 );
 
+ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name text;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS weekly_goal numeric(14, 2) NOT NULL DEFAULT 650.00;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS monthly_goal numeric(14, 2) NOT NULL DEFAULT 2600.00;
 

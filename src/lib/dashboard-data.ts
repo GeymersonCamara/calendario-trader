@@ -1,4 +1,4 @@
-import { desc, eq, or } from "drizzle-orm";
+import { desc, eq, inArray, or } from "drizzle-orm";
 import { isAdminEmail } from "@/lib/admin";
 import { toPublicError } from "@/lib/db-error";
 import { getDb } from "@/lib/db";
@@ -25,6 +25,7 @@ export async function loadDashboard(): Promise<DashboardLoad> {
     const [user] = await db
       .select({
         email: users.email,
+        displayName: users.displayName,
         initialBalance: users.initialBalance,
         weeklyGoal: users.weeklyGoal,
       })
@@ -38,7 +39,7 @@ export async function loadDashboard(): Promise<DashboardLoad> {
       return { status: "ready", kind: "owner", data: await loadOwner(session.userId, user, true) };
     }
 
-    const partnerView = await loadPartner(session.userId, user.email);
+    const partnerView = await loadPartner(session.userId, user.email, user.displayName);
     if (partnerView) return { status: "ready", kind: "partner", data: partnerView };
 
     return { status: "ready", kind: "owner", data: await loadOwner(session.userId, user, false) };
@@ -49,7 +50,12 @@ export async function loadDashboard(): Promise<DashboardLoad> {
 
 async function loadOwner(
   userId: string,
-  user: { email: string; initialBalance: string | null; weeklyGoal: string | null },
+  user: {
+    email: string;
+    displayName: string | null;
+    initialBalance: string | null;
+    weeklyGoal: string | null;
+  },
   admin: boolean,
 ): Promise<DashboardData> {
   const db = await getDb();
@@ -79,6 +85,15 @@ async function loadOwner(
         .orderBy(partners.createdAt)
     : [];
 
+  const linkedIds = partnerRows.flatMap((partner) => (partner.userId ? [partner.userId] : []));
+  const preferredRows = linkedIds.length
+    ? await db
+        .select({ id: users.id, displayName: users.displayName })
+        .from(users)
+        .where(inArray(users.id, linkedIds))
+    : [];
+  const preferredById = new Map(preferredRows.map((row) => [row.id, row.displayName]));
+
   const listed: PartnerDTO[] = partnerRows.map((partner) => ({
     id: partner.id,
     name: partner.name,
@@ -86,10 +101,12 @@ async function loadOwner(
     investedAmount: partner.investedAmount,
     joinedOn: partner.joinedOn,
     linked: partner.userId !== null,
+    preferredName: partner.userId ? (preferredById.get(partner.userId) ?? null) : null,
   }));
 
   return {
     email: user.email,
+    displayName: user.displayName,
     initialBalance: user.initialBalance,
     weeklyGoal: user.weeklyGoal ?? "650.00",
     today: todayInSaoPaulo(),
@@ -100,7 +117,11 @@ async function loadOwner(
   };
 }
 
-async function loadPartner(userId: string, email: string): Promise<PartnerViewData | null> {
+async function loadPartner(
+  userId: string,
+  email: string,
+  displayName: string | null,
+): Promise<PartnerViewData | null> {
   const db = await getDb();
   const [link] = await db
     .select({
@@ -148,6 +169,7 @@ async function loadPartner(userId: string, email: string): Promise<PartnerViewDa
   if (operator.initialBalance === null) {
     return {
       email,
+      displayName,
       name: link.name,
       investedAmount: link.investedAmount,
       shareLabel: "—",
@@ -163,6 +185,7 @@ async function loadPartner(userId: string, email: string): Promise<PartnerViewDa
 
   return {
     email,
+    displayName,
     name: link.name,
     investedAmount: link.investedAmount,
     shareLabel: participation.baseCents > 0 ? participation.shareLabel : "—",

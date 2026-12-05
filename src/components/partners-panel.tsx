@@ -144,6 +144,9 @@ export function PartnersPanel({ partners, currentCents }: PartnersPanelProps) {
                     <p className="mt-1 text-xs text-faint">
                       Desde {formatShortDate(partner.joinedOn)} ·{" "}
                       {partner.linked ? "Conta vinculada" : "A conta entra quando este e-mail se cadastrar"}
+                      {partner.preferredName && partner.preferredName !== partner.name
+                        ? ` · Quer ser chamado de ${partner.preferredName}`
+                        : ""}
                     </p>
                   </div>
                   <div className="flex items-center justify-between gap-4 sm:justify-end">

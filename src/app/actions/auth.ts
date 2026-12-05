@@ -9,7 +9,7 @@ import { getDb } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { clearSession, setSession } from "@/lib/session";
 import type { ActionResult } from "@/lib/types";
-import { credentialsSchema } from "@/lib/validators";
+import { credentialsSchema, registerSchema } from "@/lib/validators";
 
 const DUMMY_HASH = "$2b$12$ETTHz5gmFpNz/OHn0/rMUeWxmx87lc8ipojS/56A7I0JOT9w9bWky";
 
@@ -26,7 +26,7 @@ function failure(error: unknown, fallback: string): ActionResult {
 }
 
 export async function register(input: unknown): Promise<ActionResult> {
-  const parsed = credentialsSchema.safeParse(input);
+  const parsed = registerSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, message: parsed.error.issues[0]?.message ?? "Dados inválidos." };
   }
@@ -36,7 +36,11 @@ export async function register(input: unknown): Promise<ActionResult> {
     const db = await getDb();
     const [created] = await db
       .insert(users)
-      .values({ email: parsed.data.email, passwordHash })
+      .values({
+        email: parsed.data.email,
+        displayName: parsed.data.displayName,
+        passwordHash,
+      })
       .returning({ id: users.id });
 
     await linkPartnerAccount(created.id, parsed.data.email);

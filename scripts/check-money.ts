@@ -3,7 +3,7 @@ import { buildMonthGrid, currentWeek, previousWeek, shiftIsoDate, shiftMonthKey,
 import { comparePhrase, goalPercent, recordingStreak } from "../src/lib/insights";
 import { formatBRL, formatBRLCompact, formatCalendarAmount, fromCents, parseMoneyInput, sanitizeMoneyTyping, toCents } from "../src/lib/money";
 import { buildPartnerDays, currentParticipation, formatShare } from "../src/lib/shares";
-import { amountSchema, credentialsSchema, dateSchema, goalSchema } from "../src/lib/validators";
+import { amountSchema, credentialsSchema, dateSchema, goalSchema, registerSchema } from "../src/lib/validators";
 
 assert.equal(parseMoneyInput("150,00"), "150.00");
 assert.equal(parseMoneyInput("-80,00"), "-80.00");
@@ -26,6 +26,14 @@ assert.match(formatBRLCompact("1500.00"), /R\$/);
 assert.equal(formatCalendarAmount("292.55"), "292,55");
 assert.equal(formatCalendarAmount("-80.50"), "-80,50");
 
+assert.equal(
+  registerSchema.safeParse({ email: "ana@email.com", password: "12345678", displayName: "Ana" }).success,
+  true,
+);
+assert.equal(
+  registerSchema.safeParse({ email: "ana@email.com", password: "12345678", displayName: " " }).success,
+  false,
+);
 const invalidEmail = credentialsSchema.safeParse({ email: "nao-e-email", password: "123" });
 assert.equal(invalidEmail.success, false);
 if (!invalidEmail.success) {
