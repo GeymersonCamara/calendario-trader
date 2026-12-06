@@ -36,6 +36,11 @@ export function currentParticipation(
   return { baseCents, shareLabel: formatShare(investedCents, baseCents) };
 }
 
+export function partnerStakeValue(days: { amount: string }[], investedCents: number) {
+  const resultCents = days.reduce((sum, day) => sum + toCents(day.amount), 0);
+  return { resultCents, currentCents: investedCents + resultCents };
+}
+
 export function buildPartnerDays(
   entries: { date: string; amount: string }[],
   initialCents: number,

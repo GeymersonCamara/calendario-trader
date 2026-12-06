@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { buildMonthGrid, currentWeek, previousWeek, shiftIsoDate, shiftMonthKey, todayInSaoPaulo, tradingWeeksInMonth } from "../src/lib/dates";
 import { comparePhrase, goalPercent, recordingStreak } from "../src/lib/insights";
 import { formatBRL, formatBRLCompact, formatCalendarAmount, fromCents, parseMoneyInput, sanitizeMoneyTyping, toCents } from "../src/lib/money";
-import { buildPartnerDays, currentParticipation, formatShare } from "../src/lib/shares";
+import { buildPartnerDays, currentParticipation, formatShare, partnerStakeValue } from "../src/lib/shares";
 import { amountSchema, credentialsSchema, dateSchema, goalSchema, registerSchema } from "../src/lib/validators";
 
 assert.equal(parseMoneyInput("150,00"), "150.00");
@@ -127,6 +127,9 @@ assert.equal(
   ])[0]?.amount,
   "80.00",
 );
+assert.equal(partnerStakeValue(partnerDay, 50000).resultCents, 8000);
+assert.equal(partnerStakeValue(partnerDay, 50000).currentCents, 58000);
+assert.equal(partnerStakeValue(afterPastProfit, 50000).currentCents, 57162);
 assert.equal(formatShare(50000, 250000), "20%");
 assert.equal(currentParticipation(50000, 200000, 50000).shareLabel, "20%");
 assert.equal(currentParticipation(50000, 200000, 50000).baseCents, 250000);

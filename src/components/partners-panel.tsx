@@ -47,6 +47,13 @@ export function PartnersPanel({ partners, currentCents }: PartnersPanelProps) {
     });
   }
 
+  function resultTone(amount: string) {
+    const cents = toCents(amount);
+    if (cents > 0) return "text-gain";
+    if (cents < 0) return "text-loss";
+    return "text-muted";
+  }
+
   function onRemove(id: string) {
     const previous = rows;
     setOverride({
@@ -71,8 +78,8 @@ export function PartnersPanel({ partners, currentCents }: PartnersPanelProps) {
         <h2 className="text-base font-semibold text-ink">Adicionar parceiro</h2>
         <p className="mt-1 text-sm leading-6 text-muted">
           O e-mail liga o parceiro à conta dele. A participação é o valor investido dividido pelo seu saldo
-          atual somado a todos os investimentos. Cada resultado publicado a partir da entrada aparece no
-          calendário dele.
+          atual somado a todos os investimentos. O valor atual soma esse investimento à parte dele em cada dia
+          de operação, para você saber quanto entregar depois.
         </p>
         <form onSubmit={onSubmit} className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_11rem_auto] sm:items-end">
           <label className="block text-sm text-muted">
@@ -151,7 +158,12 @@ export function PartnersPanel({ partners, currentCents }: PartnersPanelProps) {
                   </div>
                   <div className="flex items-center justify-between gap-4 sm:justify-end">
                     <div className="text-left sm:text-right">
-                      <p className="font-semibold tabular-nums text-ink">{formatBRL(partner.investedAmount)}</p>
+                      <p className="text-xs text-muted">Valor atual</p>
+                      <p className="font-semibold tabular-nums text-ink">{formatBRL(partner.currentValue)}</p>
+                      <p className={`text-xs tabular-nums ${resultTone(partner.resultAmount)}`}>
+                        Rendimento {formatBRL(partner.resultAmount)}
+                      </p>
+                      <p className="text-xs tabular-nums text-faint">Investido {formatBRL(partner.investedAmount)}</p>
                       <p className="text-xs text-gold">
                         {participation && participation.baseCents > 0
                           ? `${participation.shareLabel} de ${formatBRLFromCents(participation.baseCents)}`

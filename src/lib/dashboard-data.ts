@@ -4,10 +4,10 @@ import { toPublicError } from "@/lib/db-error";
 import { getDb } from "@/lib/db";
 import { entries, monthGoals, partners, users } from "@/lib/db/schema";
 import { todayInSaoPaulo } from "@/lib/dates";
-import { formatBRLFromCents, toCents } from "@/lib/money";
+import { formatBRLFromCents, fromCents, toCents } from "@/lib/money";
 import { linkPartnerAccount } from "@/lib/partner-link";
 import { getSession } from "@/lib/session";
-import { buildPartnerDays, currentParticipation } from "@/lib/shares";
+import { buildPartnerDays, currentParticipation, partnerStakeValue } from "@/lib/shares";
 import type { DashboardData, PartnerDTO, PartnerViewData } from "@/lib/types";
 
 export type DashboardLoad =
@@ -96,16 +96,31 @@ async function loadOwner(
         .where(inArray(users.id, linkedIds))
     : [];
   const preferredById = new Map(preferredRows.map((row) => [row.id, row.displayName]));
-
-  const listed: PartnerDTO[] = partnerRows.map((partner) => ({
-    id: partner.id,
-    name: partner.name,
-    email: partner.email,
-    investedAmount: partner.investedAmount,
+  const initialCents = user.initialBalance === null ? null : toCents(user.initialBalance);
+  const stakeInputs = partnerRows.map((partner) => ({
+    investedCents: toCents(partner.investedAmount),
     joinedOn: partner.joinedOn,
-    linked: partner.userId !== null,
-    preferredName: partner.userId ? (preferredById.get(partner.userId) ?? null) : null,
   }));
+
+  const listed: PartnerDTO[] = partnerRows.map((partner) => {
+    const investedCents = toCents(partner.investedAmount);
+    const days =
+      initialCents === null
+        ? []
+        : buildPartnerDays(rows, initialCents, investedCents, partner.joinedOn, stakeInputs);
+    const stake = partnerStakeValue(days, investedCents);
+    return {
+      id: partner.id,
+      name: partner.name,
+      email: partner.email,
+      investedAmount: partner.investedAmount,
+      currentValue: fromCents(stake.currentCents),
+      resultAmount: fromCents(stake.resultCents),
+      joinedOn: partner.joinedOn,
+      linked: partner.userId !== null,
+      preferredName: partner.userId ? (preferredById.get(partner.userId) ?? null) : null,
+    };
+  });
 
   return {
     email: user.email,

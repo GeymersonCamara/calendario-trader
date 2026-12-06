@@ -15,6 +15,8 @@ export type PartnerDTO = {
   name: string;
   email: string;
   investedAmount: string;
+  currentValue: string;
+  resultAmount: string;
   joinedOn: string;
   linked: boolean;
   preferredName: string | null;
